@@ -26,6 +26,6 @@ Desenvolver um sistema inteligente capaz de monitorar acontecimentos no chão de
 | Integrante | Responsabilidade |
 |---|---|
 | **Lais** | Documentação do projeto e desenvolvimento do arquivo README.md. |
-| **Mateus** | Desenvolvimento e implementação do código. |
-| **Kevin** | Desenvolvimento e implementação do código. |
-| **Vinicius** | Desenvolvimento e implementação do código. |
+| **Mateus** | Adaptação e implementação do Back-end às necessidades do projeto. |
+| **Kevin** | Disponibilização e fornecimento dos materiais e arquivos originais utilizados como base para o projeto. |
+| **Vinicius** | Adaptação e implementação do Front-end de acordo com os requisitos do projeto. |
