@@ -12,7 +12,7 @@
 
   <style>
     :root {
-      --panel-bg: rgba(15, 23, 42, 0.86);
+      --panel-bg: rgba(15, 23, 42, 0.88);
       --border: rgba(148, 163, 184, 0.28);
       --accent: #38bdf8;
       --text: #f1f5f9;
@@ -27,9 +27,9 @@
       overflow: hidden;
       width: 100vw;
       height: 100vh;
+      touch-action: none;
     }
 
-    /* Cabeçalho superior */
     .topbar {
       position: fixed;
       top: 10px;
@@ -67,10 +67,7 @@
       font-size: 11px;
     }
 
-    .top-actions {
-      display: flex;
-      gap: 6px;
-    }
+    .top-actions { display: flex; gap: 6px; }
 
     .nav-btn {
       background: var(--panel-bg);
@@ -84,18 +81,14 @@
       font-weight: 600;
     }
 
-    .nav-btn.primary {
-      border-color: rgba(56, 189, 248, 0.6);
-      color: #e0f2fe;
-    }
+    .nav-btn.primary { border-color: rgba(56, 189, 248, 0.6); color: #e0f2fe; }
 
-    /* Painel técnico do produto detectado */
     .info-card {
       position: fixed;
       bottom: 12px;
       left: 12px;
       right: 12px;
-      max-width: 420px;
+      max-width: 460px;
       margin: 0 auto;
       background: var(--panel-bg);
       backdrop-filter: blur(12px);
@@ -171,46 +164,121 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 6px;
       border-top: 1px solid var(--border);
-      padding-top: 7px;
+      padding-top: 8px;
       font-size: 11px;
       color: var(--muted);
     }
 
-    .ctrl-group {
-      display: flex;
-      gap: 5px;
-    }
+    .ctrl-group { display: flex; gap: 5px; flex-wrap: wrap; }
 
     .ctrl-btn {
-      background: rgba(30, 41, 59, 0.9);
+      background: rgba(30, 41, 59, 0.92);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 4px 9px;
+      padding: 5px 9px;
       border-radius: 7px;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
+    }
+
+    .ctrl-btn.pin-btn {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(14, 165, 233, 0.2);
+      color: #e0f2fe;
+    }
+
+    .ctrl-btn.pin-btn.active {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.24);
+      color: #fef3c7;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
   </style>
 
   <script>
     /**
-     * Componente A-Frame que gera o modelo 3D procedural do catálogo KLIVIM
-     * e aplica o brilho vermelho pulsante na peça específica com falha.
+     * Ambiente de estúdio procedural (PMREM) no A-Frame para reflexos metálicos realistas
+     * evitando que peças metálicas fiquem brancas ou lavadas.
+     */
+    AFRAME.registerComponent('studio-env', {
+      init: function () {
+        const sceneEl = this.el;
+        const setupEnv = () => {
+          const renderer = sceneEl.renderer;
+          if (!renderer) return;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 0.92;
+
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          const envScene = new THREE.Scene();
+          envScene.background = new THREE.Color(0x0f172a);
+
+          const topPanel = new THREE.Mesh(
+            new THREE.PlaneGeometry(8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
+          );
+          topPanel.position.set(0, 5, 0);
+          topPanel.rotation.x = Math.PI / 2;
+          envScene.add(topPanel);
+
+          const sideCool = new THREE.Mesh(
+            new THREE.PlaneGeometry(6, 4),
+            new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+          );
+          sideCool.position.set(5, 1.5, 4);
+          sideCool.lookAt(0, 0, 0);
+          envScene.add(sideCool);
+
+          const sideWarm = new THREE.Mesh(
+            new THREE.PlaneGeometry(6, 4),
+            new THREE.MeshBasicMaterial({ color: 0xfde68a })
+          );
+          sideWarm.position.set(-5, 1, -4);
+          sideWarm.lookAt(0, 0, 0);
+          envScene.add(sideWarm);
+
+          const envRT = pmrem.fromScene(envScene, 0.04);
+          sceneEl.object3D.environment = envRT.texture;
+          pmrem.dispose();
+        };
+
+        if (sceneEl.hasLoaded) setupEnv();
+        else sceneEl.addEventListener('loaded', setupEnv);
+      }
+    });
+
+    /**
+     * Componente A-Frame que constrói o modelo 3D detalhado do catálogo KLIVIM
+     * e aplica destaque emissivo vermelho pulsante na peça específica com falha.
      */
     AFRAME.registerComponent('klivim-product', {
-      schema: {
-        code: { type: 'string' }
-      },
+      schema: { code: { type: 'string' } },
       init: function () {
+        this.faultyMaterials = [];
+        this.faultRing = null;
+        this.buildModel();
+      },
+      update: function (oldData) {
+        if (oldData.code && oldData.code !== this.data.code) {
+          this.el.removeObject3D('mesh');
+          this.faultyMaterials = [];
+          this.faultRing = null;
+          this.buildModel();
+        }
+      },
+      buildModel: function () {
         const product = window.KLIVIM_PRODUCTS.getByCode(this.data.code);
         if (!product) return;
 
         const group = window.KLIVIM_PRODUCTS.createMesh(THREE, product.modelType);
-        this.faultyMaterials = [];
-        this.faultRing = null;
 
         if (product.status === 'FALHA' && product.fault) {
           const targetPart = product.fault.partName;
@@ -218,7 +286,7 @@
             if (!child.isMesh || !child.material) return;
             if (targetPart && (child.userData.partName === targetPart || child.name === targetPart)) {
               child.material = child.material.clone();
-              child.material.emissive = new THREE.Color(0xef4444);
+              child.material.emissive = new THREE.Color(0xdc2626);
               child.material.emissiveIntensity = 0.7;
               this.faultyMaterials.push(child.material);
             }
@@ -236,19 +304,17 @@
           }
         }
 
-        // Escala proporcional sobre o marcador 3x3
         group.scale.multiplyScalar(1.35);
         this.el.setObject3D('mesh', group);
       },
       tick: function (time) {
         const t = time * 0.001;
-        if (this.faultyMaterials && this.faultyMaterials.length > 0) {
-          const glow = 0.45 + (Math.sin(t * 6) * 0.5 + 0.5) * 0.7;
+        if (this.faultyMaterials.length > 0) {
+          const glow = 0.35 + (Math.sin(t * 6) * 0.5 + 0.5) * 0.75;
           this.faultyMaterials.forEach(mat => { mat.emissiveIntensity = glow; });
         }
         if (this.faultRing) {
-          const s = 1 + Math.sin(t * 5) * 0.2;
-          this.faultRing.scale.setScalar(s);
+          this.faultRing.scale.setScalar(1 + Math.sin(t * 5) * 0.2);
         }
       }
     });
@@ -282,64 +348,68 @@
       <p id="fault-desc"></p>
     </div>
     <div class="ar-controls">
-      <span>Mova o tablet em volta do marcador para ver todos os ângulos.</span>
+      <span>Arraste em qualquer direção para girar 360° • Fixe para inspecionar longe do marcador.</span>
       <div class="ctrl-group">
-        <button class="ctrl-btn" id="btn-rot-left" title="Girar esquerda">↺</button>
-        <button class="ctrl-btn" id="btn-rot-right" title="Girar direita">↻</button>
+        <button class="ctrl-btn pin-btn" id="btn-pin" disabled>📌 Fixar na Tela</button>
         <button class="ctrl-btn" id="btn-zoom-out" title="Diminuir">−</button>
         <button class="ctrl-btn" id="btn-zoom-in" title="Aumentar">+</button>
+        <button class="ctrl-btn" id="btn-reset" title="Resetar ângulo">⟲ Reset</button>
       </div>
     </div>
   </aside>
 
-  <!-- Cena A-Frame + AR.js com rastreamento Matrix 3x3 -->
+  <!-- Cena A-Frame + AR.js com iluminação de estúdio calibrada -->
   <a-scene
+    studio-env
     embedded
     vr-mode-ui="enabled: false"
     renderer="logarithmicDepthBuffer: true; antialias: true; colorManagement: true;"
     arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix; matrixCodeType: 3x3;"
   >
-    <!-- Iluminação industrial -->
-    <a-entity light="type: hemisphere; color: #e0f2fe; groundColor: #1e293b; intensity: 0.95"></a-entity>
-    <a-entity light="type: directional; color: #ffffff; intensity: 1.2" position="2 4 3"></a-entity>
-    <a-entity light="type: directional; color: #38bdf8; intensity: 0.65" position="-3 2 -2"></a-entity>
+    <!-- Iluminação balanceada (evita estourar branco) -->
+    <a-entity light="type: hemisphere; color: #cbd5e1; groundColor: #0f172a; intensity: 0.45"></a-entity>
+    <a-entity light="type: directional; color: #f8fafc; intensity: 0.85" position="2.5 4 3"></a-entity>
+    <a-entity light="type: directional; color: #38bdf8; intensity: 0.45" position="-3 2 -2.5"></a-entity>
 
-    <!-- Marcador 0: KL-101 — Motor Elétrico 256T (CAD STL convertido para GLB) -->
+    <!-- Marcador 0: KL-101 — Motor Elétrico 256T (CAD GLB) -->
     <a-marker type="barcode" value="0" data-code="KL-101" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
-      <a-entity class="ar-model-wrapper" position="0 0 0" scale="1 1 1">
+      <a-entity class="ar-model-wrapper" position="0 0 0">
         <a-entity gltf-model="url(models/motor_256t.glb)" position="0 0 0" scale="1.15 1.15 1.15"></a-entity>
       </a-entity>
     </a-marker>
 
     <!-- Marcador 1: KL-102 — Motoredutor Industrial HGF (FALHA) -->
     <a-marker type="barcode" value="1" data-code="KL-102" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
-      <a-entity class="ar-model-wrapper" position="0 0 0" scale="1 1 1">
+      <a-entity class="ar-model-wrapper" position="0 0 0">
         <a-entity klivim-product="code: KL-102"></a-entity>
       </a-entity>
     </a-marker>
 
     <!-- Marcador 2: KL-103 — Eixo de Transmissão Usinado (FALHA) -->
     <a-marker type="barcode" value="2" data-code="KL-103" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
-      <a-entity class="ar-model-wrapper" position="0 0 0" scale="1 1 1">
+      <a-entity class="ar-model-wrapper" position="0 0 0">
         <a-entity klivim-product="code: KL-103"></a-entity>
       </a-entity>
     </a-marker>
 
     <!-- Marcador 3: KL-104 — Engrenagem Cilíndrica de Aço (OK) -->
     <a-marker type="barcode" value="3" data-code="KL-104" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
-      <a-entity class="ar-model-wrapper" position="0 0 0" scale="1 1 1">
+      <a-entity class="ar-model-wrapper" position="0 0 0">
         <a-entity klivim-product="code: KL-104"></a-entity>
       </a-entity>
     </a-marker>
 
     <!-- Marcador 4: KL-105 — Módulo Metálico Reforçado (FALHA) -->
     <a-marker type="barcode" value="4" data-code="KL-105" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
-      <a-entity class="ar-model-wrapper" position="0 0 0" scale="1 1 1">
+      <a-entity class="ar-model-wrapper" position="0 0 0">
         <a-entity klivim-product="code: KL-105"></a-entity>
       </a-entity>
     </a-marker>
 
-    <a-entity camera></a-entity>
+    <!-- Câmera AR + container de inspeção livre (quando o usuário fixa o produto na tela) -->
+    <a-entity camera>
+      <a-entity id="pinned-stage" position="0 -0.22 -2.25" visible="false"></a-entity>
+    </a-entity>
   </a-scene>
 
   <script>
@@ -356,12 +426,17 @@
       const faultBox = document.getElementById('fault-box');
       const faultTitle = document.getElementById('fault-title');
       const faultDesc = document.getElementById('fault-desc');
+      const btnPin = document.getElementById('btn-pin');
+      const pinnedStage = document.getElementById('pinned-stage');
 
       let activeWrapper = null;
-      let currentRotY = 0;
+      let lastProduct = null;
+      let isPinned = false;
+      let rotX = 0;
+      let rotY = 0;
       let currentScale = 1;
 
-      function updateHUD(product) {
+      function updateHUD(product, pinnedMode) {
         if (!product) {
           statusEl.textContent = 'Aponte a câmera para um Marcador (0 a 4)';
           prodName.textContent = 'Nenhum marcador detectado';
@@ -372,15 +447,19 @@
           prodType.textContent = '--';
           prodWeight.textContent = '--';
           faultBox.classList.remove('visible');
+          btnPin.disabled = true;
           return;
         }
 
-        statusEl.textContent = `Marcador #${product.markerValue} ancorado em AR`;
+        statusEl.textContent = pinnedMode
+          ? `📌 ${product.code} fixado na tela — gire 360° livremente`
+          : `Marcador #${product.markerValue} ancorado em AR`;
         prodName.textContent = product.name;
         prodId.textContent = product.id;
         prodCode.textContent = product.code;
         prodType.textContent = product.type;
         prodWeight.textContent = product.weightKg + ' kg';
+        btnPin.disabled = false;
 
         if (product.status === 'FALHA' && product.fault) {
           prodStatus.textContent = 'FALHA';
@@ -395,61 +474,156 @@
         }
       }
 
+      function getTargetEntity() {
+        return isPinned ? pinnedStage : activeWrapper;
+      }
+
+      function applyTransform() {
+        const target = getTargetEntity();
+        if (!target) return;
+        target.object3D.rotation.set(rotX, rotY, 0);
+        target.object3D.scale.setScalar(currentScale);
+      }
+
+      function setPinned(pin) {
+        if (pin && !lastProduct) return;
+        isPinned = pin;
+
+        if (isPinned) {
+          pinnedStage.innerHTML = '';
+          const child = document.createElement('a-entity');
+          if (lastProduct.glbUrl) {
+            child.setAttribute('gltf-model', `url(${lastProduct.glbUrl})`);
+            child.setAttribute('scale', '1.05 1.05 1.05');
+          } else {
+            child.setAttribute('klivim-product', `code: ${lastProduct.code}`);
+          }
+          pinnedStage.appendChild(child);
+          pinnedStage.setAttribute('visible', 'true');
+          rotX = 0.25;
+          rotY = 0.4;
+          currentScale = 1;
+          applyTransform();
+
+          btnPin.textContent = '🎯 Voltar ao Marcador';
+          btnPin.classList.add('active');
+          updateHUD(lastProduct, true);
+        } else {
+          pinnedStage.setAttribute('visible', 'false');
+          pinnedStage.innerHTML = '';
+          btnPin.textContent = '📌 Fixar na Tela';
+          btnPin.classList.remove('active');
+          updateHUD(activeWrapper ? lastProduct : null, false);
+        }
+      }
+
+      btnPin.addEventListener('click', () => setPinned(!isPinned));
+
       document.querySelectorAll('a-marker').forEach(marker => {
         const code = marker.getAttribute('data-code');
         marker.addEventListener('markerFound', () => {
           const product = window.KLIVIM_PRODUCTS.getByCode(code);
+          lastProduct = product;
           activeWrapper = marker.querySelector('.ar-model-wrapper');
-          currentRotY = activeWrapper.object3D.rotation.y;
-          currentScale = activeWrapper.object3D.scale.x;
-          updateHUD(product);
+          if (!isPinned) {
+            rotX = activeWrapper.object3D.rotation.x;
+            rotY = activeWrapper.object3D.rotation.y;
+            currentScale = activeWrapper.object3D.scale.x;
+            updateHUD(product, false);
+          }
         });
         marker.addEventListener('markerLost', () => {
           if (activeWrapper === marker.querySelector('.ar-model-wrapper')) {
             activeWrapper = null;
-            updateHUD(null);
+            if (!isPinned) {
+              // Mantém o botão "Fixar na Tela" disponível para o último item visto
+              statusEl.textContent = 'Marcador fora de vista (toque em "Fixar na Tela" para continuar)';
+            }
           }
         });
       });
 
-      // Controles extras de rotação e zoom sobre o objeto ancorado
-      function applyTransform() {
-        if (!activeWrapper) return;
-        activeWrapper.object3D.rotation.y = currentRotY;
-        activeWrapper.object3D.scale.setScalar(currentScale);
-      }
-
-      document.getElementById('btn-rot-left').addEventListener('click', () => {
-        currentRotY -= Math.PI / 6;
-        applyTransform();
-      });
-      document.getElementById('btn-rot-right').addEventListener('click', () => {
-        currentRotY += Math.PI / 6;
-        applyTransform();
-      });
+      // Botões de Zoom e Reset
       document.getElementById('btn-zoom-in').addEventListener('click', () => {
-        currentScale = Math.min(2.5, currentScale + 0.2);
+        currentScale = Math.min(2.6, currentScale + 0.2);
         applyTransform();
       });
       document.getElementById('btn-zoom-out').addEventListener('click', () => {
         currentScale = Math.max(0.4, currentScale - 0.2);
         applyTransform();
       });
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        rotX = isPinned ? 0.25 : 0;
+        rotY = isPinned ? 0.4 : 0;
+        currentScale = 1;
+        applyTransform();
+      });
 
-      // Arraste com o dedo para girar o modelo no eixo Y
-      let touchStartX = null;
+      // Rotação livre em TODOS os eixos (X e Y) por toque ou mouse + pinça para zoom
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let pinchStartDist = null;
+      let pinchStartScale = 1;
+
+      function isUIElement(target) {
+        return target && target.closest('.topbar, .info-card');
+      }
+
       window.addEventListener('touchstart', e => {
-        if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+        if (isUIElement(e.target)) return;
+        if (e.touches.length === 1) {
+          dragging = true;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          dragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartScale = currentScale;
+        }
       }, { passive: true });
+
       window.addEventListener('touchmove', e => {
-        if (e.touches.length === 1 && touchStartX !== null && activeWrapper) {
-          const dx = e.touches[0].clientX - touchStartX;
-          touchStartX = e.touches[0].clientX;
-          currentRotY += dx * 0.012;
+        if (dragging && e.touches.length === 1) {
+          const dx = e.touches[0].clientX - lastX;
+          const dy = e.touches[0].clientY - lastY;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+          rotY += dx * 0.012;
+          rotX += dy * 0.012;
+          applyTransform();
+        } else if (e.touches.length === 2 && pinchStartDist) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          currentScale = Math.max(0.4, Math.min(2.6, pinchStartScale * (dist / pinchStartDist)));
           applyTransform();
         }
       }, { passive: true });
-      window.addEventListener('touchend', () => { touchStartX = null; });
+
+      window.addEventListener('touchend', () => {
+        dragging = false;
+        pinchStartDist = null;
+      });
+
+      // Suporte a arraste com mouse no PC também
+      window.addEventListener('mousedown', e => {
+        if (isUIElement(e.target)) return;
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      window.addEventListener('mousemove', e => {
+        if (!dragging) return;
+        rotY += (e.clientX - lastX) * 0.01;
+        rotX += (e.clientY - lastY) * 0.01;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        applyTransform();
+      });
+      window.addEventListener('mouseup', () => { dragging = false; });
     })();
   </script>
 </body>
