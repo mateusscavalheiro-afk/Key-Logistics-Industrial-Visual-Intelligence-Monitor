@@ -412,6 +412,16 @@
         }
       }
     });
+    /**
+     * Captura continuamente a última pose exata do marcador na câmera e aplica
+     * suavemente o giroscópio do tablet quando o objeto está congelado.
+     */
+    AFRAME.registerComponent('pose-tracker', {
+      tick: function () {
+        if (window.KLIVIM_CAPTURE_POSE) window.KLIVIM_CAPTURE_POSE();
+        if (window.KLIVIM_UPDATE_GYRO) window.KLIVIM_UPDATE_GYRO();
+      }
+    });
   </script>
 </head>
 <body>
@@ -490,6 +500,7 @@
   <a-scene
     id="ar-scene"
     studio-env
+    pose-tracker
     embedded
     vr-mode-ui="enabled: false"
     renderer="logarithmicDepthBuffer: true; antialias: true; colorManagement: true;"
@@ -519,9 +530,11 @@
       <a-entity class="ar-model-wrapper"><a-entity class="product-entity" klivim-product="code: KL-105"></a-entity></a-entity>
     </a-marker>
 
-    <!-- Palco acoplado à câmera (usado na Persistência Inteligente e no modo Fixar na Tela) -->
-    <a-entity camera>
-      <a-entity id="pinned-stage" position="0 -0.25 -2.4" visible="false"></a-entity>
+    <!-- Palco acoplado à câmera: frozen-anchor congela na última posição/escala exata do marcador -->
+    <a-entity id="ar-camera" camera>
+      <a-entity id="frozen-anchor" visible="false">
+        <a-entity id="pinned-stage"></a-entity>
+      </a-entity>
     </a-entity>
   </a-scene>
 
@@ -542,6 +555,8 @@
       const btnIsolateFault = document.getElementById('btn-isolate-fault');
       const btnRealScale = document.getElementById('btn-real-scale');
       const panelParts = document.getElementById('panel-parts');
+      const cameraEl = document.getElementById('ar-camera');
+      const frozenAnchor = document.getElementById('frozen-anchor');
       const pinnedStage = document.getElementById('pinned-stage');
 
       let activeMarkerWrapper = null;
@@ -549,13 +564,84 @@
       let lastProduct = null;
       let manualPin = false;
       let autoHeld = false;
+      let floatingActive = false;
       let lostTimer = null;
 
-      // Transformações do objeto ativo
+      // Última pose exata capturada no espaço da câmera (evita pular/aumentar ao congelar)
+      const savedPos = new THREE.Vector3(0, -0.25, -4.8);
+      const savedQuat = new THREE.Quaternion();
+      const savedScale = new THREE.Vector3(1, 1, 1);
+      const tmpCamInv = new THREE.Matrix4();
+      const tmpRelMat = new THREE.Matrix4();
+      let hasSavedPose = false;
+      let scaleAtFreeze = 1.0;
+
+      // Transformações no marcador ao vivo
       let rotX = 0, rotY = 0, rotZ = 0;
       let posX = 0, posY = 0, posZ = 0;
       let currentScale = 1.0;
       let isRealScale = false;
+
+      // Deltas aplicados a partir da pose congelada (quando fixado/auto-mantido)
+      let fRotX = 0, fRotY = 0, fRotZ = 0;
+      let fPosX = 0, fPosY = 0, fPosZ = 0;
+      let fScale = 1.0;
+
+      // Giroscópio do tablet (3DoF) para conferir ângulos da peça congelada ao movimentar/inclinar o tablet
+      let gyroEnabled = false;
+      let hasGyroRef = false;
+      const gyroRawQuat = new THREE.Quaternion();
+      const gyroRefInv = new THREE.Quaternion();
+      const gyroDeltaQuat = new THREE.Quaternion();
+      const gyroSmoothQuat = new THREE.Quaternion();
+      const manualEuler = new THREE.Euler();
+      const manualQuat = new THREE.Quaternion();
+      const zee = new THREE.Vector3(0, 0, 1);
+      const q0 = new THREE.Quaternion();
+      const q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+      const gyroEuler = new THREE.Euler();
+
+      function computeDeviceQuat(alpha, beta, gamma, orient) {
+        gyroEuler.set(beta, alpha, -gamma, 'YXZ');
+        gyroRawQuat.setFromEuler(gyroEuler);
+        gyroRawQuat.multiply(q1);
+        gyroRawQuat.multiply(q0.setFromAxisAngle(zee, -orient));
+      }
+
+      window.addEventListener('deviceorientation', (e) => {
+        if (e.alpha === null || e.beta === null || e.gamma === null) return;
+        const alpha = THREE.MathUtils.degToRad(e.alpha);
+        const beta = THREE.MathUtils.degToRad(e.beta);
+        const gamma = THREE.MathUtils.degToRad(e.gamma);
+        const screenOrient = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
+          ? THREE.MathUtils.degToRad(window.screen.orientation.angle)
+          : THREE.MathUtils.degToRad(window.orientation || 0);
+
+        computeDeviceQuat(alpha, beta, gamma, screenOrient);
+        gyroEnabled = true;
+
+        if (isFloatingMode() && !hasGyroRef) {
+          gyroRefInv.copy(gyroRawQuat).invert();
+          gyroSmoothQuat.identity();
+          hasGyroRef = true;
+        }
+      }, true);
+
+      function requestGyroPermissionIfNeeded() {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().catch(() => {});
+        }
+      }
+
+      window.KLIVIM_UPDATE_GYRO = function () {
+        if (!isFloatingMode() || !gyroEnabled || !hasGyroRef) return;
+        // Delta de orientação do tablet: ao virar/inclinar o tablet, o ângulo da peça acompanha suavemente
+        gyroDeltaQuat.copy(gyroRefInv).multiply(gyroRawQuat);
+        // Amplifica levemente o movimento para inspecionar laterais/topo com conforto sem precisar girar 180° o braço
+        const amplified = new THREE.Quaternion().identity().slerp(gyroDeltaQuat, 1.45);
+        gyroSmoothQuat.slerp(amplified, 0.18);
+        applyTransform();
+      };
 
       // Estado de seleção/isolamento de peças
       let selectedPartId = null;
@@ -565,9 +651,36 @@
         return manualPin || autoHeld;
       }
 
-      function getTargetWrapper() {
-        return isFloatingMode() ? pinnedStage : activeMarkerWrapper;
+      function setMarkersVisible(visible) {
+        document.querySelectorAll('.ar-model-wrapper').forEach(w => {
+          w.object3D.visible = visible;
+        });
       }
+
+      // Captura a pose 3D exata do modelo em relação à câmera enquanto o marcador está visível
+      window.KLIVIM_CAPTURE_POSE = function () {
+        if (isFloatingMode() || !activeMarkerWrapper || !cameraEl) return;
+        const markerEl = activeMarkerWrapper.parentEl;
+        if (!markerEl || !markerEl.object3D.visible) return;
+
+        cameraEl.object3D.updateMatrixWorld(true);
+        activeMarkerWrapper.object3D.updateMatrixWorld(true);
+        tmpCamInv.copy(cameraEl.object3D.matrixWorld).invert();
+        tmpRelMat.multiplyMatrices(tmpCamInv, activeMarkerWrapper.object3D.matrixWorld);
+
+        const p = new THREE.Vector3();
+        const q = new THREE.Quaternion();
+        const s = new THREE.Vector3();
+        tmpRelMat.decompose(p, q, s);
+
+        if (Number.isFinite(p.z) && p.z < -0.35 && s.x > 0.01) {
+          savedPos.copy(p);
+          savedQuat.copy(q);
+          savedScale.copy(s);
+          scaleAtFreeze = currentScale;
+          hasSavedPose = true;
+        }
+      };
 
       function getTargetProductEntity() {
         if (isFloatingMode()) {
@@ -577,14 +690,29 @@
       }
 
       function applyTransform() {
-        const target = getTargetWrapper();
-        if (!target) return;
-        target.object3D.rotation.set(rotX, rotY, rotZ);
-        target.object3D.scale.setScalar(currentScale);
         if (isFloatingMode()) {
-          target.object3D.position.set(posX, -0.25 + posY, -2.4 + posZ);
-        } else {
-          target.object3D.position.set(posX, posY, posZ);
+          // Move no espaço da tela (X=esq/dir, Y=cima/baixo, Z=perto/longe) a partir da posição congelada
+          frozenAnchor.object3D.position.set(
+            savedPos.x + fPosX,
+            savedPos.y + fPosY,
+            savedPos.z + fPosZ
+          );
+          frozenAnchor.object3D.quaternion.copy(savedQuat);
+          frozenAnchor.object3D.scale.copy(savedScale);
+
+          // Combina a rotação manual (botões/arraste) com o giroscópio do tablet
+          manualEuler.set(fRotX, fRotY, fRotZ, 'YXZ');
+          manualQuat.setFromEuler(manualEuler);
+          if (gyroEnabled && hasGyroRef) {
+            pinnedStage.object3D.quaternion.copy(gyroSmoothQuat).multiply(manualQuat);
+          } else {
+            pinnedStage.object3D.quaternion.copy(manualQuat);
+          }
+          pinnedStage.object3D.scale.setScalar(fScale);
+        } else if (activeMarkerWrapper) {
+          activeMarkerWrapper.object3D.rotation.set(rotX, rotY, rotZ);
+          activeMarkerWrapper.object3D.scale.setScalar(currentScale);
+          activeMarkerWrapper.object3D.position.set(posX, posY, posZ);
         }
       }
 
@@ -696,27 +824,56 @@
           child.setAttribute('klivim-product', `code: ${product.code}`);
           pinnedStage.appendChild(child);
         }
-        pinnedStage.setAttribute('visible', 'true');
+
+        // Se está entrando no modo congelado agora, zera os deltas para congelar EXATAMENTE na última pose
+        if (!floatingActive) {
+          fPosX = 0; fPosY = 0; fPosZ = 0;
+          fRotX = 0; fRotY = 0; fRotZ = 0;
+          fScale = 1.0;
+          hasGyroRef = false;
+          gyroSmoothQuat.identity();
+          if (gyroEnabled) {
+            gyroRefInv.copy(gyroRawQuat).invert();
+            hasGyroRef = true;
+          }
+          if (!hasSavedPose) {
+            savedPos.set(0, -0.25, -4.8);
+            savedQuat.identity();
+            savedScale.setScalar(currentScale);
+            scaleAtFreeze = currentScale;
+          }
+          floatingActive = true;
+        }
+
+        setMarkersVisible(false);
+        frozenAnchor.setAttribute('visible', 'true');
         applyTransform();
         syncPartHighlights();
       }
 
       function hideFloatingStage() {
-        pinnedStage.setAttribute('visible', 'false');
+        floatingActive = false;
+        frozenAnchor.setAttribute('visible', 'false');
+        setMarkersVisible(true);
       }
 
       function setManualPin(pin) {
         if (pin && !lastProduct) return;
+        requestGyroPermissionIfNeeded();
+        // Captura a pose exata no exato instante do clique antes de ativar o modo fixado
+        if (pin && !floatingActive) {
+          window.KLIVIM_CAPTURE_POSE();
+        }
         manualPin = pin;
-        autoHeld = false;
+        if (pin) autoHeld = false;
         if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
 
         if (manualPin) {
-          if (rotX === 0 && rotY === 0) { rotX = 0.25; rotY = 0.45; }
           showFloatingStage(lastProduct);
           btnPin.textContent = '🎯 Voltar ao Marcador';
           btnPin.classList.add('active');
         } else {
+          autoHeld = false;
           hideFloatingStage();
           btnPin.textContent = '📌 Fixar na Tela';
           btnPin.classList.remove('active');
@@ -807,25 +964,45 @@
 
       // Controles de Rotação (3 eixos), Zoom e Escala Real 1:1
       const ROT_STEP = Math.PI / 6;
-      const MOVE_STEP = 0.22;
+      const MOVE_STEP = 0.28;
 
-      document.getElementById('btn-rot-y-left').addEventListener('click', () => { rotY -= ROT_STEP; applyTransform(); });
-      document.getElementById('btn-rot-y-right').addEventListener('click', () => { rotY += ROT_STEP; applyTransform(); });
-      document.getElementById('btn-rot-x-up').addEventListener('click', () => { rotX -= ROT_STEP; applyTransform(); });
-      document.getElementById('btn-rot-x-down').addEventListener('click', () => { rotX += ROT_STEP; applyTransform(); });
-      document.getElementById('btn-rot-z-left').addEventListener('click', () => { rotZ += ROT_STEP; applyTransform(); });
-      document.getElementById('btn-rot-z-right').addEventListener('click', () => { rotZ -= ROT_STEP; applyTransform(); });
+      function adjustRot(dx, dy, dz) {
+        if (isFloatingMode()) { fRotX += dx; fRotY += dy; fRotZ += dz; }
+        else { rotX += dx; rotY += dy; rotZ += dz; }
+        applyTransform();
+      }
+
+      function adjustMove(dx, dy, dz) {
+        if (isFloatingMode()) { fPosX += dx; fPosY += dy; fPosZ += dz; }
+        else { posX += dx; posY += dy; posZ += dz; }
+        applyTransform();
+      }
+
+      document.getElementById('btn-rot-y-left').addEventListener('click', () => adjustRot(0, -ROT_STEP, 0));
+      document.getElementById('btn-rot-y-right').addEventListener('click', () => adjustRot(0, ROT_STEP, 0));
+      document.getElementById('btn-rot-x-up').addEventListener('click', () => adjustRot(-ROT_STEP, 0, 0));
+      document.getElementById('btn-rot-x-down').addEventListener('click', () => adjustRot(ROT_STEP, 0, 0));
+      document.getElementById('btn-rot-z-left').addEventListener('click', () => adjustRot(0, 0, ROT_STEP));
+      document.getElementById('btn-rot-z-right').addEventListener('click', () => adjustRot(0, 0, -ROT_STEP));
 
       document.getElementById('btn-zoom-in').addEventListener('click', () => {
         isRealScale = false;
         btnRealScale.classList.remove('active');
-        currentScale = Math.min(5.5, currentScale + 0.25);
+        if (isFloatingMode()) {
+          fScale = Math.min(5.0, fScale * 1.22);
+        } else {
+          currentScale = Math.min(5.5, currentScale * 1.22);
+        }
         applyTransform();
       });
       document.getElementById('btn-zoom-out').addEventListener('click', () => {
         isRealScale = false;
         btnRealScale.classList.remove('active');
-        currentScale = Math.max(0.3, currentScale - 0.25);
+        if (isFloatingMode()) {
+          fScale = Math.max(0.2, fScale / 1.22);
+        } else {
+          currentScale = Math.max(0.25, currentScale / 1.22);
+        }
         applyTransform();
       });
 
@@ -833,30 +1010,48 @@
       btnRealScale.addEventListener('click', () => {
         if (!lastProduct) return;
         isRealScale = !isRealScale;
-        currentScale = isRealScale ? (lastProduct.realScale || 3.0) : 1.0;
+        const targetAbsScale = isRealScale ? (lastProduct.realScale || 3.0) : 1.0;
+        if (isFloatingMode()) {
+          fScale = targetAbsScale / (scaleAtFreeze || 1.0);
+        } else {
+          currentScale = targetAbsScale;
+        }
         btnRealScale.classList.toggle('active', isRealScale);
         applyTransform();
       });
 
       document.getElementById('btn-reset').addEventListener('click', () => {
-        rotX = isFloatingMode() ? 0.25 : 0;
-        rotY = isFloatingMode() ? 0.45 : 0;
-        rotZ = 0;
-        posX = 0; posY = 0; posZ = 0;
-        currentScale = 1.0;
+        if (isFloatingMode()) {
+          fRotX = 0; fRotY = 0; fRotZ = 0;
+          fPosX = 0; fPosY = 0; fPosZ = 0;
+          fScale = 1.0;
+          if (gyroEnabled) {
+            gyroRefInv.copy(gyroRawQuat).invert();
+            gyroSmoothQuat.identity();
+            hasGyroRef = true;
+          }
+        } else {
+          rotX = 0; rotY = 0; rotZ = 0;
+          posX = 0; posY = 0; posZ = 0;
+          currentScale = 1.0;
+        }
         isRealScale = false;
         btnRealScale.classList.remove('active');
         applyTransform();
       });
 
       // Controles de Movimento Livre (X, Y, Z) para posicionar no chão/mesa
-      document.getElementById('btn-move-left').addEventListener('click', () => { posX -= MOVE_STEP; applyTransform(); });
-      document.getElementById('btn-move-right').addEventListener('click', () => { posX += MOVE_STEP; applyTransform(); });
-      document.getElementById('btn-move-up').addEventListener('click', () => { posY += MOVE_STEP; applyTransform(); });
-      document.getElementById('btn-move-down').addEventListener('click', () => { posY -= MOVE_STEP; applyTransform(); });
-      document.getElementById('btn-move-closer').addEventListener('click', () => { posZ += MOVE_STEP; applyTransform(); });
-      document.getElementById('btn-move-farther').addEventListener('click', () => { posZ -= MOVE_STEP; applyTransform(); });
-      document.getElementById('btn-move-reset').addEventListener('click', () => { posX = 0; posY = 0; posZ = 0; applyTransform(); });
+      document.getElementById('btn-move-left').addEventListener('click', () => adjustMove(-MOVE_STEP, 0, 0));
+      document.getElementById('btn-move-right').addEventListener('click', () => adjustMove(MOVE_STEP, 0, 0));
+      document.getElementById('btn-move-up').addEventListener('click', () => adjustMove(0, MOVE_STEP, 0));
+      document.getElementById('btn-move-down').addEventListener('click', () => adjustMove(0, -MOVE_STEP, 0));
+      document.getElementById('btn-move-closer').addEventListener('click', () => adjustMove(0, 0, MOVE_STEP));
+      document.getElementById('btn-move-farther').addEventListener('click', () => adjustMove(0, 0, -MOVE_STEP));
+      document.getElementById('btn-move-reset').addEventListener('click', () => {
+        if (isFloatingMode()) { fPosX = 0; fPosY = 0; fPosZ = 0; }
+        else { posX = 0; posY = 0; posZ = 0; }
+        applyTransform();
+      });
 
       // Seleção direta tocando/clicando na peça 3D (Raycaster) + Arraste para girar
       const raycaster = new THREE.Raycaster();
@@ -896,10 +1091,8 @@
         const x = e.touches[0].clientX;
         const y = e.touches[0].clientY;
         if (Math.hypot(x - downX, y - downY) > 8) moved = true;
-        rotY += (x - lastX) * 0.012;
-        rotX += (y - lastY) * 0.012;
+        adjustRot((y - lastY) * 0.012, (x - lastX) * 0.012, 0);
         lastX = x; lastY = y;
-        applyTransform();
       }, { passive: true, capture: true });
 
       document.addEventListener('touchend', e => {
@@ -917,10 +1110,8 @@
       document.addEventListener('mousemove', e => {
         if (!dragging) return;
         if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true;
-        rotY += (e.clientX - lastX) * 0.01;
-        rotX += (e.clientY - lastY) * 0.01;
+        adjustRot((e.clientY - lastY) * 0.01, (e.clientX - lastX) * 0.01, 0);
         lastX = e.clientX; lastY = e.clientY;
-        applyTransform();
       });
       document.addEventListener('mouseup', e => {
         if (dragging && !moved) tryPickPart(e.clientX, e.clientY);

@@ -11,49 +11,49 @@
       markerValue: 0,
       code: 'KL-101',
       id: 'PRD-0101',
-      name: 'Motor Elétrico 256T (CAD)',
+      name: 'Motor Elétrico WEG 3D (CAD)',
       type: 'Motor Trifásico',
       weightKg: 30,
-      dimensions: '53 × 29 × 40 cm',
-      realScale: 3.1,
+      dimensions: '43 × 24 × 31 cm',
+      realScale: 2.6,
       status: 'OK',
       fault: null,
       modelType: 'motor_w22',
-      glbUrl: 'models/motor_256t.glb',
+      glbUrl: 'models/motor_weg_3d.glb',
       parts: [
-        { id: 'carcaca_aletas', name: 'Carcaça e Aletas', description: 'Corpo em ferro fundido com aletas radiais para dissipação térmica do estator.' },
+        { id: 'carcaca_aletas', name: 'Carcaça e Aletas', description: 'Corpo em ferro fundido com aletas radiais de alta densidade para dissipação térmica.' },
         { id: 'flange_dianteiro', name: 'Flange Dianteiro', description: 'Tampa dianteira que aloja o rolamento principal e garante alinhamento axial.' },
-        { id: 'tampa_traseira', name: 'Tampa Traseira / Ventilação', description: 'Defletora metálica com grade de proteção do ventilador de arrefecimento.' },
+        { id: 'tampa_traseira', name: 'Tampa Traseira / Ventilação', description: 'Defletora metálica com sistema de ventilação forçada do motor.' },
         { id: 'caixa_ligacao', name: 'Caixa de Ligação', description: 'Compartimento superior vedado (IP55) com bornes de alimentação trifásica.' },
         { id: 'eixo_transmissao', name: 'Eixo de Saída', description: 'Eixo em aço carbono retificado responsável por transmitir torque à carga.' },
-        { id: 'pes_fixacao', name: 'Pés de Fixação', description: 'Base estrutural com furação padrão NEMA 256T para chumbamento na esteira.' }
+        { id: 'pes_fixacao', name: 'Pés de Fixação', description: 'Base estrutural fundida com furação para ancoragem na linha industrial.' }
       ]
     },
     {
       markerValue: 1,
       code: 'KL-102',
       id: 'PRD-0102',
-      name: 'Motoredutor Industrial HGF',
-      type: 'Motor + Redutor',
+      name: 'Motor Industrial 256T (CAD)',
+      type: 'Motor Trifásico 256T',
       weightKg: 50,
-      dimensions: '62 × 36 × 44 cm',
-      realScale: 3.5,
+      dimensions: '53 × 29 × 40 cm',
+      realScale: 3.1,
       status: 'FALHA',
       fault: {
         title: 'Superaquecimento no Mancal Traseiro',
         description: 'Temperatura acima de 95°C detectada na tampa defletora e mancal traseiro. Recomenda-se parada para inspeção do rolamento e ventilação.',
-        partName: 'rear_bearing_cover',
-        position: [-0.44, 0.30, 0.0]
+        partName: 'tampa_traseira',
+        position: [-0.46, 0.30, 0.0]
       },
       modelType: 'motor_hgf',
-      glbUrl: null,
+      glbUrl: 'models/motor_256t.glb',
       parts: [
-        { id: 'stator_housing', name: 'Carcaça e Aletas', description: 'Carcaça aletada em ferro fundido FC-200 com plaqueta técnica WEG HGF.' },
-        { id: 'front_flange', name: 'Flange e Mancal Dianteiro', description: 'Conjunto dianteiro aparafusado que sustenta o esforço radial do acoplamento.' },
-        { id: 'rear_bearing_cover', name: 'Tampa e Mancal Traseiro', description: 'Sistema de ventilação forçada e mancal traseiro (ponto de superaquecimento).' },
-        { id: 'terminal_box', name: 'Caixa de Ligação', description: 'Caixa superior com tampa aparafusada e prensa-cabo de latão.' },
-        { id: 'output_shaft', name: 'Eixo e Chaveta', description: 'Ponta de eixo usinada com rasgo e chaveta para transmissão de alto torque.' },
-        { id: 'mounting_feet', name: 'Pés e Olhal de Içamento', description: 'Pés reforçados com nervuras, parafusos de fixação e olhal forjado.' }
+        { id: 'carcaca_aletas', name: 'Carcaça e Aletas', description: 'Corpo em ferro fundido NEMA 256T com aletas longitudinais de arrefecimento.' },
+        { id: 'flange_dianteiro', name: 'Flange Dianteiro', description: 'Tampa dianteira que sustenta o esforço radial do acoplamento.' },
+        { id: 'tampa_traseira', name: 'Tampa e Mancal Traseiro', description: 'Sistema de ventilação traseira com grade (ponto de superaquecimento).' },
+        { id: 'caixa_ligacao', name: 'Caixa de Ligação', description: 'Caixa superior vedada com bornes de potência e prensa-cabo.' },
+        { id: 'eixo_transmissao', name: 'Eixo de Saída', description: 'Ponta de eixo usinada para transmissão de alto torque na esteira.' },
+        { id: 'pes_fixacao', name: 'Pés de Fixação', description: 'Base reforçada NEMA 256T para chumbamento estrutural.' }
       ]
     },
     {

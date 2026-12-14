@@ -28,8 +28,8 @@ Monitorar os acontecimentos em chão de fábrica para evitar gargalos por meio d
 
 | Marcador | Código | ID | Produto | Dimensões Reais | Modelo 3D | Status |
 | :---: | :--- | :--- | :--- | :---: | :--- | :--- |
-| `#0` | `KL-101` | `PRD-0101` | Motor Elétrico 256T (CAD) | `53 × 29 × 40 cm` | `models/motor_256t.glb` (6 peças) | `OK` |
-| `#1` | `KL-102` | `PRD-0102` | Motoredutor Industrial HGF | `62 × 36 × 44 cm` | Three.js PBR (6 peças) | `FALHA` (Mancal traseiro) |
+| `#0` | `KL-101` | `PRD-0101` | Motor Elétrico WEG 3D (CAD) | `43 × 24 × 31 cm` | `models/motor_weg_3d.glb` (6 peças) | `OK` |
+| `#1` | `KL-102` | `PRD-0102` | Motor Industrial 256T (CAD) | `53 × 29 × 40 cm` | `models/motor_256t.glb` (6 peças) | `FALHA` (Tampa traseira) |
 | `#2` | `KL-103` | `PRD-0103` | Eixo de Transmissão Usinado | `54 × 17 × 17 cm` | Three.js PBR (5 peças) | `FALHA` (Rasgo de chaveta) |
 | `#3` | `KL-104` | `PRD-0104` | Engrenagem Cilíndrica de Aço | `38 × 38 × 10 cm` | Three.js PBR (4 peças) | `OK` |
 | `#4` | `KL-105` | `PRD-0105` | Módulo Metálico Reforçado | `86 × 55 × 58 cm` | Three.js PBR (5 peças) | `FALHA` (Longarina da base) |
