@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gêmeo Digital 3D — Simulação de Processo Produtivo Industrial</title>
+  <title>KLIVIM — Key Logistics &amp; Industrial Visual Intelligence Monitor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -18,8 +18,8 @@
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
-      --accent-cyan: #38bdf8;
-      --accent-blue: #3b82f6;
+      --accent-cyan: #78aeca;
+      --accent-blue: #557f99;
       --accent-green: #10b981;
       --accent-amber: #f59e0b;
       --accent-red: #ef4444;
@@ -1216,6 +1216,156 @@
       .bottom-dock { grid-template-columns: 0.85fr 0.85fr 2fr; }
       .kpi-big, .dock-big { font-size: 20px; }
     }
+
+    /* KLIVIM visual pass: clearer hierarchy, quieter surfaces, stronger focus on the twin. */
+    :root {
+      --bg-deep: #080d15;
+      --panel-bg: rgba(10, 17, 28, 0.91);
+      --panel-bg-strong: rgba(10, 17, 28, 0.97);
+      --panel-border: rgba(148, 163, 184, 0.14);
+      --radius-lg: 12px;
+      --shadow-hud: 0 14px 38px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    }
+
+    .top-stack { left: 18px; right: 18px; top: 14px; gap: 10px; }
+    .top-banner {
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border-color: rgba(56, 189, 248, 0.18);
+      background: rgba(8, 13, 22, 0.9);
+    }
+    .banner-left { gap: 12px; }
+    .banner-tag { letter-spacing: .11em; padding: 4px 9px; }
+    .banner-title { color: #e2e8f0; font-weight: 600; letter-spacing: .01em; }
+    .top-kpis { gap: 10px; }
+    .kpi-card, .dock-card { border-radius: 12px; border-color: rgba(148, 163, 184, 0.13); }
+    .kpi-card { padding: 12px 14px; background: rgba(10, 17, 28, 0.88); }
+    .kpi-label { text-transform: uppercase; letter-spacing: .105em; font-size: 9px; }
+    .kpi-big { letter-spacing: -.035em; }
+    .sidebar {
+      left: 18px;
+      top: 142px;
+      bottom: 18px;
+      height: auto;
+      padding: 11px;
+      border-radius: 13px;
+      border-color: rgba(148, 163, 184, 0.14);
+      background: rgba(9, 15, 24, 0.95);
+      overflow: hidden;
+      scrollbar-width: thin;
+    }
+    .sidebar-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 5px;
+      padding: 4px;
+      border: 1px solid rgba(148, 163, 184, .12);
+      border-radius: 9px;
+      background: rgba(5, 10, 17, .72);
+      flex: 0 0 auto;
+    }
+    .sidebar-tab {
+      min-width: 0;
+      min-height: 34px;
+      padding: 5px 4px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: #8493a6;
+      font: 700 10px/1.15 var(--font-sans);
+      cursor: pointer;
+      transition: color .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .sidebar-tab:nth-child(-n+3) { grid-column: span 2; }
+    .sidebar-tab:nth-child(n+4) { grid-column: span 3; }
+    .sidebar-tab:hover { color: #e2e8f0; background: rgba(148,163,184,.07); }
+    .sidebar-tab[aria-selected="true"] {
+      color: #f1f5f9;
+      border-color: rgba(120, 174, 202, .3);
+      background: linear-gradient(180deg, rgba(49, 82, 101, .48), rgba(30, 48, 62, .55));
+      box-shadow: inset 0 1px rgba(255,255,255,.05);
+    }
+    .tab-panel { display: none; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+    .tab-panel.active { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; }
+    .tab-panel .section-block { padding: 4px 2px; margin: 0; border: 0; }
+    .tab-panel .section-title { color: #a8bac9; font-size: 9px; }
+    .orbit-hint { flex: 0 0 auto; padding-top: 8px; color: #738196; }
+    .section-block { padding-bottom: 10px; margin-bottom: 10px; border-bottom-color: rgba(148, 163, 184, .1); }
+    .section-title { font-size: 9px; letter-spacing: .095em; color: #a8bac9; }
+    .option-card, .load-btn, .belt-speed-btn, .cam-btn {
+      border-color: rgba(148, 163, 184, .14);
+      background-color: rgba(17, 25, 38, .78);
+      transition: border-color .18s ease, background .18s ease, transform .18s ease;
+    }
+    .option-card:hover, .load-btn:hover, .belt-speed-btn:hover, .cam-btn:hover { transform: translateY(-1px); }
+    .option-card.active, .load-btn.active, .belt-speed-btn.active, .cam-btn.active {
+      border-color: rgba(56, 189, 248, .62);
+      background-color: rgba(8, 47, 73, .52);
+      box-shadow: inset 3px 0 0 #38bdf8;
+    }
+    .ctrl-btn { min-height: 34px; border-radius: 7px; }
+    .ctrl-btn.fast-forward { background: linear-gradient(100deg, #075985, #2563eb); }
+    .ctrl-btn.until-error { background: linear-gradient(100deg, #991b1b, #c2410c); }
+    .bottom-dock { left: calc(18px + var(--sidebar-w) * var(--hud-scale) + 14px); bottom: 18px; gap: 10px; }
+    .dock-card { padding: 12px 14px; background: rgba(10, 17, 28, .92); }
+    .world-tag { padding: 5px 10px; border-radius: 7px; background: rgba(8, 13, 22, .9); }
+    .failure-alert { border-radius: 12px; box-shadow: 0 18px 56px rgba(239, 68, 68, .25), inset 0 1px 0 rgba(255,255,255,.08); }
+    .failure-alert.visible { animation: failure-arrival .45s cubic-bezier(.2,.85,.25,1) both; }
+    @keyframes failure-arrival {
+      0% { transform: translateX(-50%) translateY(-10px) scale(.97); }
+      65% { transform: translateX(-50%) translateY(2px) scale(1.01); }
+      100% { transform: translateX(-50%) translateY(0) scale(1); }
+    }
+
+    /* Short impact cue plays only at the instant the motor fails. */
+    .impact-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(ellipse at 48% 54%, rgba(255, 245, 220, .88), rgba(248, 113, 113, .22) 22%, transparent 62%);
+    }
+    body.failure-impact .impact-flash { animation: impact-flash .72s ease-out both; }
+    body.failure-impact #canvas-container { animation: impact-jolt .58s cubic-bezier(.2,.75,.2,1) both; }
+    @keyframes impact-flash {
+      0% { opacity: 0; }
+      8% { opacity: .95; }
+      24% { opacity: .24; }
+      100% { opacity: 0; }
+    }
+    @keyframes impact-jolt {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      12% { transform: translate(-5px, 2px) scale(1.005); }
+      28% { transform: translate(4px, -2px) scale(1.002); }
+      45% { transform: translate(-2px, 1px); }
+      65% { transform: translate(1px, -1px); }
+    }
+    @media (max-width: 760px) {
+      .top-stack { left: 10px; right: 10px; top: 10px; }
+      .banner-title { display: none; }
+      .top-kpis {
+        margin-left: 0;
+        width: 100%;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+        transform: none;
+      }
+      .kpi-card { min-width: 0; padding: 8px 7px; gap: 4px; }
+      .kpi-header, .kpi-value-row { align-items: flex-start; gap: 4px; flex-wrap: wrap; }
+      .kpi-label { font-size: 8px; letter-spacing: .035em; }
+      .kpi-big { font-size: clamp(13px, 3vw, 18px); }
+      .kpi-sub { font-size: 8px; }
+      .status-badge { padding: 2px 4px; font-size: 8px; }
+      .progress-track { height: 5px; }
+      .sidebar { left: 10px; top: 154px; bottom: 10px; width: min(300px, calc(100vw - 20px)); }
+      .sidebar-tabs { gap: 3px; padding: 3px; }
+      .sidebar-tab { min-height: 31px; font-size: 9px; }
+      .bottom-dock { left: 10px; right: 10px; bottom: 10px; width: auto; grid-template-columns: 1fr 1fr; }
+      .bottom-dock .dock-card:last-child { grid-column: 1 / -1; }
+      .failure-alert { top: 68px; left: 50%; width: calc(100vw - 20px); margin-left: 0; }
+    }
   </style>
 
   <script type="importmap">
@@ -1231,6 +1381,7 @@
   <!-- 3D Viewport -->
   <div id="canvas-container"></div>
   <div class="viewport-vignette"></div>
+  <div class="impact-flash" aria-hidden="true"></div>
   <div class="alarm-vignette" id="alarm-vignette"></div>
 
   <!-- Projected 3D Labels -->
@@ -1245,8 +1396,8 @@
     <header class="top-banner">
       <div class="banner-left">
         <span class="brand-dot"></span>
-        <span class="banner-tag">Digital Twin 4.0</span>
-        <span>Simulação de Processo Produtivo &amp; Validação de Layout — Engenharia Industrial</span>
+        <span class="banner-tag">KLIVIM</span>
+        <span class="banner-title">Key Logistics &amp; Industrial Visual Intelligence Monitor</span>
       </div>
       <div class="banner-right">
         <span id="sim-speed-readout">VEL: 1x</span>
@@ -1318,156 +1469,77 @@
 
   <!-- Left Control Sidebar -->
   <aside class="sidebar hud-glass">
-    <!-- 1. Equipment Selection -->
-    <div class="section-block">
-      <div class="section-title">
-        <span>1. Equipamento (Esteira)</span>
-        <span class="step-tag">MODELO 3D</span>
-      </div>
+    <nav class="sidebar-tabs" role="tablist" aria-label="Controles do gêmeo digital">
+      <button class="sidebar-tab" id="tab-equipment" type="button" role="tab" aria-selected="true" aria-controls="panel-equipment" data-sidebar-tab="equipment">Equipamento</button>
+      <button class="sidebar-tab" id="tab-load" type="button" role="tab" aria-selected="false" aria-controls="panel-load" data-sidebar-tab="load" tabindex="-1">Carga</button>
+      <button class="sidebar-tab" id="tab-speed" type="button" role="tab" aria-selected="false" aria-controls="panel-speed" data-sidebar-tab="speed" tabindex="-1">Velocidade</button>
+      <button class="sidebar-tab" id="tab-time" type="button" role="tab" aria-selected="false" aria-controls="panel-time" data-sidebar-tab="time" tabindex="-1">Simulação</button>
+      <button class="sidebar-tab" id="tab-camera" type="button" role="tab" aria-selected="false" aria-controls="panel-camera" data-sidebar-tab="camera" tabindex="-1">Câmeras</button>
+    </nav>
 
-      <button class="option-card active" id="btn-eq-standard" data-eq="standard">
-        <div class="option-top">
-          <span class="option-name">
-            <span class="swatch light-eq"></span>
-            Esteira Leve (Standard)
-          </span>
-          <span class="option-price">R$ 15.000</span>
-        </div>
-        <div class="option-meta">
-          <span>Cap. Máx: <strong>50 kg</strong></span>
-          <span>Alumínio • Motor Pequeno</span>
-        </div>
-      </button>
-
-      <button class="option-card heavy-theme" id="btn-eq-heavy" data-eq="heavy">
-        <div class="option-top">
-          <span class="option-name">
-            <span class="swatch heavy-eq"></span>
-            Esteira Reforçada (Heavy-Duty)
-          </span>
-          <span class="option-price">R$ 42.000</span>
-        </div>
-        <div class="option-meta">
-          <span>Cap. Máx: <strong>150 kg</strong></span>
-          <span>Roletes Duplos • Motor Alto Torque</span>
-        </div>
-      </button>
-    </div>
-
-    <!-- 2. Load Selection -->
-    <div class="section-block">
-      <div class="section-title">
-        <span>2. Carga na Linha (Produto)</span>
-        <span class="step-tag">PESO / UN</span>
-      </div>
-
-      <div class="load-grid">
-        <button class="load-btn active" id="btn-load-light" data-load="light">
-          <span class="load-icon">⚡</span>
-          <span class="load-kg">30 kg</span>
-          <span class="load-desc">Motor WEG (P)</span>
+    <div class="tab-panel active" id="panel-equipment" role="tabpanel" aria-labelledby="tab-equipment" data-sidebar-panel="equipment">
+      <div class="section-block">
+        <div class="section-title"><span>Selecione a esteira</span><span class="step-tag">MODELO 3D</span></div>
+        <button class="option-card active" id="btn-eq-standard" data-eq="standard">
+          <div class="option-top"><span class="option-name"><span class="swatch light-eq"></span>Esteira Leve (Standard)</span><span class="option-price">R$ 15.000</span></div>
+          <div class="option-meta"><span>Cap. Máx: <strong>50 kg</strong></span><span>Alumínio • Motor Pequeno</span></div>
         </button>
-
-        <button class="load-btn" id="btn-load-nominal" data-load="nominal">
-          <span class="load-icon">⚙️</span>
-          <span class="load-kg">50 kg</span>
-          <span class="load-desc">Motor WEG HGF</span>
-        </button>
-
-        <button class="load-btn" id="btn-load-medium" data-load="medium">
-          <span class="load-icon">🪵</span>
-          <span class="load-kg">80 kg</span>
-          <span class="load-desc">Média • Madeira</span>
-        </button>
-
-        <button class="load-btn" id="btn-load-heavy" data-load="heavy">
-          <span class="load-icon">🏗️</span>
-          <span class="load-kg">120 kg</span>
-          <span class="load-desc">Pesada • Metálico</span>
-        </button>
-      </div>
-
-      <div class="weg-cad-row">
-        <button class="weg-inspect-btn" id="btn-open-sketchfab-30" title="Abrir CAD 3D oficial WEG Motor (30 kg) no Sketchfab">
-          <span>🔍 CAD WEG 30kg</span>
-        </button>
-        <button class="weg-inspect-btn" id="btn-open-sketchfab-50" title="Abrir CAD 3D oficial WEG HGF (50 kg) no Sketchfab">
-          <span>🔍 CAD HGF 50kg</span>
+        <button class="option-card heavy-theme" id="btn-eq-heavy" data-eq="heavy">
+          <div class="option-top"><span class="option-name"><span class="swatch heavy-eq"></span>Esteira Reforçada (Heavy-Duty)</span><span class="option-price">R$ 42.000</span></div>
+          <div class="option-meta"><span>Cap. Máx: <strong>150 kg</strong></span><span>Roletes Duplos • Motor Alto Torque</span></div>
         </button>
       </div>
     </div>
 
-    <!-- 3. Conveyor Operating Speed -->
-    <div class="section-block">
-      <div class="section-title">
-        <span>3. Velocidade da Esteira</span>
-        <span class="step-tag">m/s • FÍSICA</span>
-      </div>
-
-      <div class="belt-speed-grid">
-        <button class="belt-speed-btn eco-theme" id="btn-belt-eco" data-belt-speed="eco">
-          <span class="bs-val">🐢 1.8 m/s</span>
-          <span class="bs-sub">Lenta • -45% desg.</span>
-        </button>
-
-        <button class="belt-speed-btn active" id="btn-belt-normal" data-belt-speed="normal">
-          <span class="bs-val">⚙️ 2.7 m/s</span>
-          <span class="bs-sub">Normal • Padrão</span>
-        </button>
-
-        <button class="belt-speed-btn turbo-theme" id="btn-belt-turbo" data-belt-speed="turbo">
-          <span class="bs-val">🚀 4.3 m/s</span>
-          <span class="bs-sub">Alta • +60% prod.</span>
-        </button>
+    <div class="tab-panel" id="panel-load" role="tabpanel" aria-labelledby="tab-load" data-sidebar-panel="load">
+      <div class="section-block">
+        <div class="section-title"><span>Selecione a carga por unidade</span><span class="step-tag">PESO / UN</span></div>
+        <div class="load-grid">
+          <button class="load-btn active" id="btn-load-light" data-load="light"><span class="load-icon">⚡</span><span class="load-kg">30 kg</span><span class="load-desc">Motor WEG (P)</span></button>
+          <button class="load-btn" id="btn-load-nominal" data-load="nominal"><span class="load-icon">⚙️</span><span class="load-kg">50 kg</span><span class="load-desc">Motor WEG HGF</span></button>
+          <button class="load-btn" id="btn-load-medium" data-load="medium"><span class="load-icon">🪵</span><span class="load-kg">80 kg</span><span class="load-desc">Média • Madeira</span></button>
+          <button class="load-btn" id="btn-load-heavy" data-load="heavy"><span class="load-icon">🏗️</span><span class="load-kg">120 kg</span><span class="load-desc">Pesada • Metálico</span></button>
+        </div>
+        <div class="weg-cad-row">
+          <button class="weg-inspect-btn" id="btn-open-sketchfab-30" title="Abrir CAD 3D oficial WEG Motor (30 kg) no Sketchfab"><span>🔍 CAD WEG 30kg</span></button>
+          <button class="weg-inspect-btn" id="btn-open-sketchfab-50" title="Abrir CAD 3D oficial WEG HGF (50 kg) no Sketchfab"><span>🔍 CAD HGF 50kg</span></button>
+        </div>
       </div>
     </div>
 
-    <!-- 4. Simulation Time Controls -->
-    <div class="section-block">
-      <div class="section-title">
-        <span>4. Controles de Tempo</span>
-        <span class="step-tag">SCADA CLK</span>
+    <div class="tab-panel" id="panel-speed" role="tabpanel" aria-labelledby="tab-speed" data-sidebar-panel="speed">
+      <div class="section-block">
+        <div class="section-title"><span>Regime da esteira</span><span class="step-tag">m/s</span></div>
+        <div class="belt-speed-grid">
+          <button class="belt-speed-btn eco-theme" id="btn-belt-eco" data-belt-speed="eco"><span class="bs-val">🐢 1.8 m/s</span><span class="bs-sub">Lenta • -45% desgaste</span></button>
+          <button class="belt-speed-btn active" id="btn-belt-normal" data-belt-speed="normal"><span class="bs-val">⚙️ 2.7 m/s</span><span class="bs-sub">Normal • Padrão</span></button>
+          <button class="belt-speed-btn turbo-theme" id="btn-belt-turbo" data-belt-speed="turbo"><span class="bs-val">🚀 4.3 m/s</span><span class="bs-sub">Alta • +60% produção</span></button>
+        </div>
       </div>
-
-      <div class="time-row">
-        <button class="ctrl-btn" id="btn-play-pause">⏸ Pausar</button>
-        <button class="ctrl-btn active" id="btn-speed-1x">1x</button>
-        <button class="ctrl-btn" id="btn-speed-10x">⏩ 10x</button>
-      </div>
-
-      <button class="ctrl-btn fast-forward" id="btn-fast-30">
-        ⚡ Simular +30 Dias (Fast-Forward)
-      </button>
-
-      <button class="ctrl-btn until-error" id="btn-until-error">
-        💥 Simular até dar Erro (Quebra)
-      </button>
-
-      <button class="ctrl-btn reset-btn" id="btn-reset">
-        ↺ Resetar Simulação
-      </button>
     </div>
 
-    <!-- 5. Camera Presets -->
-    <div class="section-block">
-      <div class="section-title">
-        <span>5. Câmeras Pré-Definidas</span>
-        <span class="step-tag">ORBIT 3D</span>
+    <div class="tab-panel" id="panel-time" role="tabpanel" aria-labelledby="tab-time" data-sidebar-panel="time">
+      <div class="section-block">
+        <div class="section-title"><span>Controles da simulação</span><span class="step-tag">SCADA</span></div>
+        <div class="time-row">
+          <button class="ctrl-btn" id="btn-play-pause">⏸ Pausar</button>
+          <button class="ctrl-btn active" id="btn-speed-1x">1x</button>
+          <button class="ctrl-btn" id="btn-speed-10x">⏩ 10x</button>
+        </div>
+        <button class="ctrl-btn fast-forward" id="btn-fast-30">⚡ Simular +30 Dias</button>
+        <button class="ctrl-btn until-error" id="btn-until-error">💥 Simular até a falha</button>
+        <button class="ctrl-btn reset-btn" id="btn-reset">↺ Reiniciar simulação</button>
       </div>
+    </div>
 
-      <div class="cam-list">
-        <button class="cam-btn active" id="btn-cam-iso" data-cam="iso">
-          <span>🎥 Visão Isométrica Geral</span>
-          <span class="cam-key">1</span>
-        </button>
-        <button class="cam-btn" id="btn-cam-motor" data-cam="motor">
-          <span>⚙️ Close no Motor / Esteira</span>
-          <span class="cam-key">2</span>
-        </button>
-        <button class="cam-btn" id="btn-cam-bottleneck" data-cam="bottleneck">
-          <span>🚧 Visão do Gargalo (Entrada)</span>
-          <span class="cam-key">3</span>
-        </button>
+    <div class="tab-panel" id="panel-camera" role="tabpanel" aria-labelledby="tab-camera" data-sidebar-panel="camera">
+      <div class="section-block">
+        <div class="section-title"><span>Enquadramento da cena</span><span class="step-tag">ORBIT 3D</span></div>
+        <div class="cam-list">
+          <button class="cam-btn active" id="btn-cam-iso" data-cam="iso"><span>🎥 Visão isométrica geral</span><span class="cam-key">1</span></button>
+          <button class="cam-btn" id="btn-cam-motor" data-cam="motor"><span>⚙️ Close no motor / esteira</span><span class="cam-key">2</span></button>
+          <button class="cam-btn" id="btn-cam-bottleneck" data-cam="bottleneck"><span>🚧 Gargalo / entrada</span><span class="cam-key">3</span></button>
+        </div>
       </div>
     </div>
 
@@ -2096,6 +2168,7 @@
     class DigitalTwinScene {
       constructor(container) {
         this.container = container;
+        this.wasBroken = false;
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x090e17);
         this.scene.fog = new THREE.FogExp2(0x090e17, 0.017);
@@ -3366,7 +3439,54 @@
         }
       }
 
+      triggerFailureBurst() {
+        const origin = new THREE.Vector3(0.85, 1.48, 1.5);
+        // Fire a single, directional spray of hot fragments at the instant of failure.
+        for (const spark of this.sparkParticles) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.8 + Math.random() * 5.2;
+          spark.active = true;
+          spark.age = 0;
+          spark.life = 0.65 + Math.random() * 0.65;
+          spark.mesh.visible = true;
+          spark.mesh.position.copy(origin).add(new THREE.Vector3(
+            (Math.random() - 0.5) * 0.28,
+            (Math.random() - 0.5) * 0.24,
+            (Math.random() - 0.5) * 0.28
+          ));
+          spark.vel.set(Math.cos(angle) * speed, 1.4 + Math.random() * 4.5, Math.sin(angle) * speed);
+        }
+
+        // A denser first plume makes the flash read as a mechanical event, then the
+        // existing emitters continue with a slower smoke and spark aftermath.
+        for (let i = 0; i < 18; i++) {
+          const puff = this.smokeParticles[i];
+          if (!puff) break;
+          puff.active = true;
+          puff.age = 0;
+          puff.life = 1.7 + Math.random() * 1.1;
+          puff.sprite.visible = true;
+          puff.sprite.position.copy(origin).add(new THREE.Vector3(
+            (Math.random() - 0.5) * 0.5,
+            Math.random() * 0.22,
+            (Math.random() - 0.5) * 0.42
+          ));
+          puff.vel.set((Math.random() - 0.5) * 0.65, 1.15 + Math.random() * 1.25, (Math.random() - 0.5) * 0.65);
+        }
+      }
+
       updateVisuals(dt, elapsed, state) {
+        // Detect the transition once so the impact effect does not replay every frame.
+        if (state.isBroken && !this.wasBroken) {
+          this.wasBroken = true;
+          this.triggerFailureBurst();
+          document.body.classList.remove('failure-impact');
+          requestAnimationFrame(() => document.body.classList.add('failure-impact'));
+          window.setTimeout(() => document.body.classList.remove('failure-impact'), 900);
+        } else if (!state.isBroken) {
+          this.wasBroken = false;
+        }
+
         // 1. Camera smooth transition
         if (this.camLerp.active) {
           this.camLerp.progress = Math.min(1, this.camLerp.progress + dt / this.camLerp.duration);
@@ -4014,6 +4134,33 @@
       }
 
       bindEvents() {
+        // Keep the control surface compact by showing one settings category at a time.
+        const sidebarTabs = Array.from(document.querySelectorAll('[data-sidebar-tab]'));
+        const activateSidebarTab = (name, moveFocus = false) => {
+          sidebarTabs.forEach((tab) => {
+            const selected = tab.dataset.sidebarTab === name;
+            tab.setAttribute('aria-selected', String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            document.querySelector(`[data-sidebar-panel="${tab.dataset.sidebarTab}"]`)
+              ?.classList.toggle('active', selected);
+            if (selected && moveFocus) tab.focus();
+          });
+        };
+
+        sidebarTabs.forEach((tab, index) => {
+          tab.addEventListener('click', () => activateSidebarTab(tab.dataset.sidebarTab));
+          tab.addEventListener('keydown', (event) => {
+            let nextIndex = index;
+            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % sidebarTabs.length;
+            else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + sidebarTabs.length) % sidebarTabs.length;
+            else if (event.key === 'Home') nextIndex = 0;
+            else if (event.key === 'End') nextIndex = sidebarTabs.length - 1;
+            else return;
+            event.preventDefault();
+            activateSidebarTab(sidebarTabs[nextIndex].dataset.sidebarTab, true);
+          });
+        });
+
         // Equipment cards
         document.querySelectorAll('[data-eq]').forEach((btn) => {
           btn.addEventListener('click', () => {
