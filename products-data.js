@@ -21,12 +21,12 @@
       modelType: 'motor_w22',
       glbUrl: 'models/motor_weg_3d.glb',
       parts: [
-        { id: 'carcaca_aletas', name: 'Carcaça e Aletas', description: 'Corpo em ferro fundido com aletas radiais de alta densidade para dissipação térmica.' },
-        { id: 'flange_dianteiro', name: 'Flange Dianteiro', description: 'Tampa dianteira que aloja o rolamento principal e garante alinhamento axial.' },
-        { id: 'tampa_traseira', name: 'Tampa Traseira / Ventilação', description: 'Defletora metálica com sistema de ventilação forçada do motor.' },
-        { id: 'caixa_ligacao', name: 'Caixa de Ligação', description: 'Compartimento superior vedado (IP55) com bornes de alimentação trifásica.' },
-        { id: 'eixo_transmissao', name: 'Eixo de Saída', description: 'Eixo em aço carbono retificado responsável por transmitir torque à carga.' },
-        { id: 'pes_fixacao', name: 'Pés de Fixação', description: 'Base estrutural fundida com furação para ancoragem na linha industrial.' }
+        { id: 'carcaca_aletas', name: 'Carcaça, Aletas e Pés', explode: [0, 0, 0], description: 'Corpo monobloco em ferro fundido com aletas radiais e base estrutural de fixação.' },
+        { id: 'escudo_traseiro', name: 'Escudo / Mancal Traseiro', explode: [-0.30, 0, 0], description: 'Anel estrutural traseiro que sustenta o rolamento posterior e o ventilador.' },
+        { id: 'flange_dianteiro', name: 'Flange Dianteiro + Parafusos', explode: [0.36, 0, 0], description: 'Tampa dianteira com parafusos inox que aloja o rolamento principal e garante alinhamento axial.' },
+        { id: 'tampa_traseira', name: 'Tampa Defletora + Fixadores', explode: [-0.64, 0, 0], description: 'Defletora metálica com parafusos de fixação e sistema de ventilação forçada.' },
+        { id: 'caixa_ligacao', name: 'Caixa de Ligação', explode: [0, 0.36, 0], description: 'Compartimento superior vedado (IP55) com bornes de alimentação trifásica.' },
+        { id: 'eixo_transmissao', name: 'Eixo de Saída', explode: [0.74, 0, 0], description: 'Eixo em aço carbono retificado responsável por transmitir torque à carga.' }
       ]
     },
     {
@@ -48,12 +48,12 @@
       modelType: 'motor_hgf',
       glbUrl: 'models/motor_256t.glb',
       parts: [
-        { id: 'carcaca_aletas', name: 'Carcaça e Aletas', description: 'Corpo em ferro fundido NEMA 256T com aletas longitudinais de arrefecimento.' },
-        { id: 'flange_dianteiro', name: 'Flange Dianteiro', description: 'Tampa dianteira que sustenta o esforço radial do acoplamento.' },
-        { id: 'tampa_traseira', name: 'Tampa e Mancal Traseiro', description: 'Sistema de ventilação traseira com grade (ponto de superaquecimento).' },
-        { id: 'caixa_ligacao', name: 'Caixa de Ligação', description: 'Caixa superior vedada com bornes de potência e prensa-cabo.' },
-        { id: 'eixo_transmissao', name: 'Eixo de Saída', description: 'Ponta de eixo usinada para transmissão de alto torque na esteira.' },
-        { id: 'pes_fixacao', name: 'Pés de Fixação', description: 'Base reforçada NEMA 256T para chumbamento estrutural.' }
+        { id: 'carcaca_aletas', name: 'Carcaça e Aletas', explode: [0, 0, 0], description: 'Corpo em ferro fundido NEMA 256T com aletas longitudinais de arrefecimento.' },
+        { id: 'flange_dianteiro', name: 'Flange Dianteiro', explode: [0.36, 0, 0], description: 'Tampa dianteira que sustenta o esforço radial do acoplamento.' },
+        { id: 'tampa_traseira', name: 'Tampa e Mancal Traseiro', explode: [-0.45, 0, 0], description: 'Sistema de ventilação traseira com grade (ponto de superaquecimento).' },
+        { id: 'caixa_ligacao', name: 'Caixa de Ligação', explode: [0, 0.36, 0], description: 'Caixa superior vedada com bornes de potência e prensa-cabo.' },
+        { id: 'eixo_transmissao', name: 'Eixo de Saída', explode: [0.74, 0, 0], description: 'Ponta de eixo usinada para transmissão de alto torque na esteira.' },
+        { id: 'pes_fixacao', name: 'Pés de Fixação', explode: [0, -0.32, 0], description: 'Base reforçada NEMA 256T para chumbamento estrutural.' }
       ]
     },
     {
@@ -75,11 +75,11 @@
       modelType: 'shaft',
       glbUrl: null,
       parts: [
-        { id: 'shaft_body', name: 'Corpo Torneado CNC', description: 'Eixo escalonado em aço SAE 4340 com chanfros de alívio de tensão.' },
-        { id: 'center_flange', name: 'Flange de Acoplamento', description: 'Flange central com 8 parafusos de alta resistência para transmissão de torque.' },
-        { id: 'keyway_section', name: 'Colar e Rasgo de Chaveta', description: 'Região de trava mecânica sob esforço torcional (local da trinca por fadiga).' },
-        { id: 'retainer_ring', name: 'Anel Retentor de Bronze', description: 'Anel de retenção axial montado no canal usinado para posicionamento do mancal.' },
-        { id: 'spline_end', name: 'Ponta Estriada', description: 'Extremidade com 12 estrias retificadas para engate rápido em redutores.' }
+        { id: 'shaft_body', name: 'Corpo Torneado CNC', explode: [0, 0, 0], description: 'Eixo escalonado em aço SAE 4340 com chanfros de alívio de tensão.' },
+        { id: 'center_flange', name: 'Flange de Acoplamento', explode: [0, 0.28, 0], description: 'Flange central com 8 parafusos de alta resistência para transmissão de torque.' },
+        { id: 'keyway_section', name: 'Colar e Rasgo de Chaveta', explode: [0.24, 0.26, 0], description: 'Região de trava mecânica sob esforço torcional (local da trinca por fadiga).' },
+        { id: 'retainer_ring', name: 'Anel Retentor de Bronze', explode: [-0.22, 0.24, 0], description: 'Anel de retenção axial montado no canal usinado para posicionamento do mancal.' },
+        { id: 'spline_end', name: 'Ponta Estriada', explode: [-0.36, 0, 0], description: 'Extremidade com 12 estrias retificadas para engate rápido em redutores.' }
       ]
     },
     {
@@ -96,10 +96,10 @@
       modelType: 'gear',
       glbUrl: null,
       parts: [
-        { id: 'gear_teeth_body', name: 'Coroa Dentada (24 Dentes)', description: 'Corpo em aço temperado com 24 dentes chanfrados e 6 furos de alívio de peso.' },
-        { id: 'face_rings', name: 'Anéis de Face Usinados', description: 'Pistas laterais retificadas que reduzem atrito axial na caixa de redução.' },
-        { id: 'central_hub', name: 'Cubo Central', description: 'Cubo reforçado de encaixe por interferência no eixo de transmissão.' },
-        { id: 'hub_bolts', name: 'Parafusos de Travamento', description: 'Conjunto de 6 parafusos sextavados que fixam o cubo ao disco principal.' }
+        { id: 'gear_teeth_body', name: 'Coroa Dentada (24 Dentes)', explode: [0, 0, 0], description: 'Corpo em aço temperado com 24 dentes chanfrados e 6 furos de alívio de peso.' },
+        { id: 'face_rings', name: 'Anéis de Face Usinados', explode: [0, 0, 0.30], description: 'Pistas laterais retificadas que reduzem atrito axial na caixa de redução.' },
+        { id: 'central_hub', name: 'Cubo Central', explode: [0, 0, -0.32], description: 'Cubo reforçado de encaixe por interferência no eixo de transmissão.' },
+        { id: 'hub_bolts', name: 'Parafusos de Travamento', explode: [0, 0.22, 0.44], description: 'Conjunto de 6 parafusos sextavados que fixam o cubo ao disco principal.' }
       ]
     },
     {
@@ -121,11 +121,11 @@
       modelType: 'heavy_module',
       glbUrl: null,
       parts: [
-        { id: 'base_skid_rail', name: 'Longarina Frontal do Skid', description: 'Viga frontal de apoio em aço carbono (apresenta deformação por impacto).' },
-        { id: 'rear_skid', name: 'Base Traseira do Skid', description: 'Plataforma inferior estrutural compatível com garfos de empilhadeira.' },
-        { id: 'armored_body', name: 'Gabinete Blindado', description: 'Carcaça metálica com nervuras verticais de reforço contra compressão.' },
-        { id: 'safety_stripe', name: 'Faixa de Sinalização', description: 'Fita zebrada de alta visibilidade conforme norma NR-26 de segurança.' },
-        { id: 'lifting_lugs', name: 'Olhais de Içamento', description: '4 pontos superiores de ancoragem para movimentação por ponte rolante.' }
+        { id: 'base_skid_rail', name: 'Longarina Frontal do Skid', explode: [0, -0.26, 0.34], description: 'Viga frontal de apoio em aço carbono (apresenta deformação por impacto).' },
+        { id: 'rear_skid', name: 'Base Traseira do Skid', explode: [0, -0.26, -0.24], description: 'Plataforma inferior estrutural compatível com garfos de empilhadeira.' },
+        { id: 'armored_body', name: 'Gabinete Blindado', explode: [0, 0, 0], description: 'Carcaça metálica com nervuras verticais de reforço contra compressão.' },
+        { id: 'safety_stripe', name: 'Faixa de Sinalização', explode: [0, 0.28, 0], description: 'Fita zebrada de alta visibilidade conforme norma NR-26 de segurança.' },
+        { id: 'lifting_lugs', name: 'Olhais de Içamento', explode: [0, 0.48, 0], description: '4 pontos superiores de ancoragem para movimentação por ponte rolante.' }
       ]
     }
   ];

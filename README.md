@@ -11,10 +11,11 @@ Monitorar os acontecimentos em chão de fábrica para evitar gargalos por meio d
    - Na aba **Carga**, o botão **"📷 Visualizar Produtos em AR"** direciona o usuário para o módulo WebAR (`ar.html`).
 2. **Módulo WebAR Espacial (`ar.html`):**
    - Utiliza **`A-Frame` + `AR.js`** com rastreamento de **Marcadores Matrix 3x3** (funciona em qualquer tablet, celular ou PC com câmera, sem depender de ARCore/ARKit).
-   - **Persistência Inteligente:** se o marcador sair brevemente do enquadramento da câmera, o sistema mantém o modelo 3D visível na tela automaticamente e retorna ao rastreamento 6DoF assim que o marcador reaparece (além do botão **📌 Fixar na Tela** para inspeção livre).
-   - **Controle Total 3D:** abas para **Girar** nos 3 eixos (`X`, `Y`, `Z`), **Mover Posição** (`X`, `Y`, `Z` para posicionar no chão ou bancada) e **Escala Real `1:1 Real`** proporcional às dimensões físicas reais de cada equipamento.
-   - **Seleção e Isolamento de Peças (todos os 5 modelos):** é possível tocar diretamente na peça 3D (via *Raycaster*) ou selecioná-la na aba **🧩 Peças** para destacá-la com brilho, ler sua descrição técnica e **isolar apenas aquela peça** (ocultando o restante do conjunto).
-   - **Isolamento de Falha (`⚠️ Isolar Erro`):** nos itens com defeito (`FALHA`), um botão dedicado destaca e isola exclusivamente o componente defeituoso pulsando em vermelho com o diagnóstico técnico.
+   - **Persistência Inteligente + Giroscópio 3DoF:** se o marcador sair do enquadramento, o sistema mantém o modelo na tela automaticamente; ao congelar (**📌 Fixar na Tela**), a peça permanece parada no espaço real na última posição e tamanho exatos usando o giroscópio do tablet.
+   - **Vista Explodida Animada (`💥 Explodir` / `🧲 Montar`):** separa suavemente todos os componentes mecânicos de cada modelo em seus eixos reais de desmontagem, exibindo mini-etiquetas flutuantes sobre cada peça.
+   - **Balão e Seta 3D ao lado da Peça:** ao tocar diretamente em qualquer peça 3D (via *Raycaster*) ou clicar em uma mini-etiqueta/aba **🧩 Peças**, a peça brilha e abre um **balão flutuante com seta guia** apontando exatamente para o componente na cena, com nome, descrição técnica e botão **👁️ Isolar Peça**.
+   - **Controle Total 3D:** abas para **Girar** nos 3 eixos (`X`, `Y`, `Z`), **Mover Posição** (`X`, `Y`, `Z` para posicionar no chão ou bancada) e **Escala Real `1:1 Real`** proporcional às dimensões físicas reais.
+   - **Isolamento de Falha (`⚠️ Isolar Erro`):** nos itens com defeito (`FALHA`), o balão vermelho já aponta para a peça defeituosa e o botão **⚠️ Isolar Erro** oculta o restante do conjunto para inspeção focada.
 3. **Cartela de Marcadores (`markers.html`):**
    - Exibe os 5 marcadores oficiais (`markers/0.png` a `markers/4.png`) com modo tela cheia em fundo branco para facilitar a leitura pela câmera.
 

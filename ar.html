@@ -31,6 +31,110 @@
       touch-action: none;
     }
 
+    /* Camada SVG de setas e linhas guia 3D -> 2D */
+    #callout-svg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    /* Balão flutuante com nome e descrição ao lado da peça 3D */
+    #floating-callout {
+      position: fixed;
+      z-index: 18;
+      width: 245px;
+      max-width: calc(100vw - 24px);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(56, 189, 248, 0.75);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      display: none;
+      pointer-events: auto;
+      transition: border-color 0.2s;
+    }
+
+    #floating-callout.visible { display: block; }
+    #floating-callout.is-fault {
+      border-color: rgba(239, 68, 68, 0.9);
+      background: rgba(35, 12, 18, 0.92);
+    }
+
+    .callout-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .callout-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e0f2fe;
+      line-height: 1.25;
+    }
+
+    #floating-callout.is-fault .callout-title { color: #fca5a5; }
+
+    .callout-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+
+    .callout-desc {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    #floating-callout.is-fault .callout-desc { color: #fecaca; }
+
+    .callout-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Mini-etiquetas flutuantes para todas as peças quando explodido */
+    #exploded-tags {
+      position: fixed;
+      inset: 0;
+      z-index: 16;
+      pointer-events: none;
+    }
+
+    .mini-tag {
+      position: fixed;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      color: #e0f2fe;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .mini-tag.fault-tag {
+      border-color: rgba(239, 68, 68, 0.85);
+      background: rgba(69, 10, 10, 0.88);
+      color: #fecaca;
+    }
+
     .topbar {
       position: fixed;
       top: 10px;
@@ -97,6 +201,18 @@
       color: #ffffff;
     }
 
+    .ctrl-btn.explode-btn {
+      border-color: #a855f7;
+      background: rgba(168, 85, 247, 0.32);
+      color: #f3e8ff;
+    }
+
+    .ctrl-btn.explode-btn.active {
+      border-color: #c084fc;
+      background: rgba(168, 85, 247, 0.65);
+      color: #ffffff;
+    }
+
     .ctrl-btn.real-btn.active {
       border-color: #22c55e;
       background: rgba(34, 197, 94, 0.3);
@@ -116,7 +232,7 @@
 
     .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-    /* Painel inferior interativo */
+    /* Painel inferior enxuto (sem bloco de descrição, pois agora fica no balão flutuante) */
     .info-card {
       position: fixed;
       bottom: 10px;
@@ -128,11 +244,11 @@
       backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 11px 13px;
+      padding: 10px 12px;
       z-index: 25;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .info-header {
@@ -142,8 +258,8 @@
       gap: 8px;
     }
 
-    .info-title { font-size: 14px; font-weight: 700; }
-    .info-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .info-title { font-size: 13.5px; font-weight: 700; }
+    .info-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
 
     .header-right { display: flex; align-items: center; gap: 6px; }
 
@@ -167,41 +283,11 @@
       border: 1px solid rgba(239, 68, 68, 0.55);
     }
 
-    /* Cartão da peça selecionada ou falha */
-    .detail-box {
-      background: rgba(30, 41, 59, 0.78);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 8px;
-      padding: 7px 9px;
-      font-size: 11.5px;
-      display: none;
-    }
-
-    .detail-box.visible { display: block; }
-    .detail-box.is-fault {
-      background: rgba(239, 68, 68, 0.16);
-      border-color: rgba(239, 68, 68, 0.55);
-    }
-
-    .detail-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 3px;
-    }
-
-    .detail-box strong { color: #e0f2fe; font-size: 12px; }
-    .detail-box.is-fault strong { color: #fca5a5; }
-    .detail-box p { color: #cbd5e1; line-height: 1.32; }
-    .detail-box.is-fault p { color: #fecaca; }
-
-    /* Abas de controle */
     .dock-tabs {
       display: flex;
       gap: 5px;
       border-top: 1px solid var(--border);
-      padding-top: 7px;
+      padding-top: 6px;
     }
 
     .dock-tab {
@@ -301,14 +387,53 @@
     });
 
     /**
-     * Componente unificado que carrega o modelo (procedural ou GLB), prepara todas as peças
-     * para seleção/isolamento e anima o brilho emissivo da peça selecionada ou com falha.
+     * Calcula o centro geométrico exato de um mesh respeitando apenas seus índices
+     * (essencial para GLBs com buffer de vértices compartilhado como motor_weg_3d.glb).
+     */
+    function computeIndexedMeshCenter(mesh) {
+      const geom = mesh.geometry;
+      const pos = geom && geom.attributes && geom.attributes.position;
+      if (!pos) return new THREE.Vector3();
+
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+
+      const idx = geom.index;
+      if (idx) {
+        const arr = idx.array;
+        const step = arr.length > 15000 ? 6 : 1; // amostragem rápida para malhas densas
+        for (let i = 0; i < arr.length; i += step) {
+          const vi = arr[i];
+          const x = pos.getX(vi), y = pos.getY(vi), z = pos.getZ(vi);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+      } else {
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+      }
+
+      return new THREE.Vector3((minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5);
+    }
+
+    /**
+     * Componente unificado: carrega modelo (GLB ou procedural), prepara peças selecionáveis,
+     * anima a Vista Explodida (separação das peças) e expõe o centro 3D mundial de cada peça.
      */
     AFRAME.registerComponent('klivim-product', {
       schema: { code: { type: 'string' } },
       init: function () {
         this.preparedMeshes = [];
+        this.partMeshes = {};
         this.faultRing = null;
+        this.faultRingOrigPos = null;
+        this.explodeFactor = 0;
+        this.targetExplode = 0;
         this.product = window.KLIVIM_PRODUCTS.getByCode(this.data.code);
         if (!this.product) return;
 
@@ -330,15 +455,17 @@
       },
       prepareMeshes: function (root) {
         this.preparedMeshes = [];
-        const validPartIds = new Set((this.product.parts || []).map(p => p.id));
+        this.partMeshes = {};
+        const partMap = {};
+        (this.product.parts || []).forEach(p => { partMap[p.id] = p; });
 
         const resolvePartId = (obj) => {
           let cur = obj;
           while (cur && cur !== root.parent) {
-            if (cur.userData && cur.userData.partName && validPartIds.has(cur.userData.partName)) {
+            if (cur.userData && cur.userData.partName && partMap[cur.userData.partName]) {
               return cur.userData.partName;
             }
-            if (cur.name && validPartIds.has(cur.name)) {
+            if (cur.name && partMap[cur.name]) {
               return cur.name;
             }
             cur = cur.parent;
@@ -348,14 +475,20 @@
 
         root.traverse(child => {
           if (!child.isMesh || !child.material) return;
+          const pid = resolvePartId(child);
+          const partMeta = partMap[pid];
           child.material = child.material.clone();
-          child.userData.resolvedPartId = resolvePartId(child);
+          child.userData.resolvedPartId = pid;
           child.userData.baseEmissive = child.material.emissive ? child.material.emissive.clone() : new THREE.Color(0x000000);
           child.userData.baseEmissiveIntensity = child.material.emissiveIntensity || 0;
+          child.userData.origPos = child.position.clone();
+          child.userData.explodeVec = partMeta && partMeta.explode ? partMeta.explode : [0, 0, 0];
+          child.userData.localCenter = computeIndexedMeshCenter(child);
           this.preparedMeshes.push(child);
+          if (!this.partMeshes[pid]) this.partMeshes[pid] = [];
+          this.partMeshes[pid].push(child);
         });
 
-        // Anel discreto sobre o ponto da falha
         if (this.product.status === 'FALHA' && this.product.fault && this.product.fault.position) {
           const ring = new THREE.Mesh(
             new THREE.RingGeometry(0.11, 0.145, 32),
@@ -366,11 +499,29 @@
           ring.userData.isFaultRing = true;
           root.add(ring);
           this.faultRing = ring;
+          this.faultRingOrigPos = ring.position.clone();
         }
 
         if (window.KLIVIM_AR_SYNC) window.KLIVIM_AR_SYNC();
       },
-      applyPartState: function (selectedPartId, isolated) {
+      getPartWorldCenter: function (partId) {
+        const meshes = this.partMeshes[partId];
+        if (!meshes || meshes.length === 0) return null;
+        const avg = new THREE.Vector3();
+        const tmp = new THREE.Vector3();
+        let count = 0;
+        meshes.forEach(m => {
+          if (!m.visible) return;
+          m.updateMatrixWorld(true);
+          tmp.copy(m.userData.localCenter).applyMatrix4(m.matrixWorld);
+          avg.add(tmp);
+          count++;
+        });
+        if (count === 0) return null;
+        return avg.divideScalar(count);
+      },
+      applyPartState: function (selectedPartId, isolated, exploded) {
+        this.targetExplode = exploded ? 1 : 0;
         const faultPart = (this.product && this.product.fault) ? this.product.fault.partName : null;
 
         this.preparedMeshes.forEach(mesh => {
@@ -378,9 +529,7 @@
           const isSelected = selectedPartId && pid === selectedPartId;
           const isFault = faultPart && pid === faultPart;
 
-          // Isolamento: oculta todas as peças exceto a selecionada
           mesh.visible = !isolated || !selectedPartId || isSelected;
-
           mesh.userData.highlightMode = isSelected ? (isFault ? 'fault-selected' : 'selected') : (isFault ? 'fault' : 'none');
           if (mesh.userData.highlightMode === 'none') {
             mesh.material.emissive.copy(mesh.userData.baseEmissive);
@@ -395,6 +544,32 @@
       tick: function (time) {
         const t = time * 0.001;
         const pulse = 0.35 + (Math.sin(t * 6) * 0.5 + 0.5) * 0.7;
+
+        // Animação suave da Vista Explodida
+        if (Math.abs(this.explodeFactor - this.targetExplode) > 0.001) {
+          this.explodeFactor += (this.targetExplode - this.explodeFactor) * 0.12;
+          if (Math.abs(this.explodeFactor - this.targetExplode) <= 0.001) {
+            this.explodeFactor = this.targetExplode;
+          }
+          this.preparedMeshes.forEach(mesh => {
+            const o = mesh.userData.origPos;
+            const e = mesh.userData.explodeVec;
+            mesh.position.set(
+              o.x + e[0] * this.explodeFactor,
+              o.y + e[1] * this.explodeFactor,
+              o.z + e[2] * this.explodeFactor
+            );
+          });
+          if (this.faultRing && this.faultRingOrigPos && this.product.fault) {
+            const fp = (this.product.parts || []).find(p => p.id === this.product.fault.partName);
+            const e = fp && fp.explode ? fp.explode : [0, 0, 0];
+            this.faultRing.position.set(
+              this.faultRingOrigPos.x + e[0] * this.explodeFactor,
+              this.faultRingOrigPos.y + e[1] * this.explodeFactor,
+              this.faultRingOrigPos.z + e[2] * this.explodeFactor
+            );
+          }
+        }
 
         this.preparedMeshes.forEach(mesh => {
           const mode = mesh.userData.highlightMode;
@@ -412,25 +587,57 @@
         }
       }
     });
+
     /**
-     * Captura continuamente a última pose exata do marcador na câmera e aplica
-     * suavemente o giroscópio do tablet quando o objeto está congelado.
+     * Loop de atualização por frame: captura pose do marcador, compensa giroscópio
+     * e projeta balões/setas flutuantes em tempo real ao lado de cada peça 3D.
      */
     AFRAME.registerComponent('pose-tracker', {
       tick: function () {
         if (window.KLIVIM_CAPTURE_POSE) window.KLIVIM_CAPTURE_POSE();
         if (window.KLIVIM_UPDATE_GYRO) window.KLIVIM_UPDATE_GYRO();
+        if (window.KLIVIM_UPDATE_CALLOUTS) window.KLIVIM_UPDATE_CALLOUTS();
       }
     });
   </script>
 </head>
 <body>
+  <!-- Camada de setas/linhas guia apontando para as peças 3D -->
+  <svg id="callout-svg">
+    <defs>
+      <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+      </marker>
+      <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+      </marker>
+    </defs>
+    <line id="callout-line" x1="0" y1="0" x2="0" y2="0" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-cyan)" style="display:none;" />
+    <circle id="callout-dot" cx="0" cy="0" r="5" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5" style="display:none;" />
+  </svg>
+
+  <!-- Mini-etiquetas flutuantes (quando em modo Explodido) -->
+  <div id="exploded-tags"></div>
+
+  <!-- Balão flutuante com nome, descrição e botão Isolar ao lado da peça -->
+  <div id="floating-callout">
+    <div class="callout-head">
+      <div class="callout-title" id="callout-title">Peça</div>
+      <button class="callout-close" id="callout-close" title="Fechar balão">✕</button>
+    </div>
+    <p class="callout-desc" id="callout-desc"></p>
+    <div class="callout-actions">
+      <button class="ctrl-btn" id="btn-isolate-part" style="padding:4px 9px;font-size:11px;flex:1;">👁️ Isolar Peça</button>
+    </div>
+  </div>
+
   <div class="topbar">
     <div class="brand-pill">
       <span class="brand-tag">KLIVIM WebAR</span>
       <span id="ar-status">Aponte para um Marcador (0 a 4)</span>
     </div>
     <div class="top-actions">
+      <button class="ctrl-btn explode-btn" id="btn-explode" disabled>💥 Explodir</button>
       <button class="ctrl-btn pin-btn" id="btn-pin" disabled>📌 Fixar na Tela</button>
       <a class="nav-btn primary" href="markers.html" target="_blank">🎯 Marcadores</a>
       <a class="nav-btn" href="index.html">← Simulação</a>
@@ -441,7 +648,7 @@
     <div class="info-header">
       <div>
         <div class="info-title" id="prod-name">Nenhum marcador detectado</div>
-        <div class="info-sub" id="prod-meta">ID: -- • Tipo: -- • Dimensões: --</div>
+        <div class="info-sub" id="prod-meta">ID: -- • Tipo: -- • Real: --</div>
       </div>
       <div class="header-right">
         <button class="ctrl-btn fault-btn" id="btn-isolate-fault" style="display:none;">⚠️ Isolar Erro</button>
@@ -449,23 +656,12 @@
       </div>
     </div>
 
-    <!-- Caixa de descrição da peça selecionada ou falha -->
-    <div class="detail-box" id="detail-box">
-      <div class="detail-top">
-        <strong id="detail-title">Peça Selecionada</strong>
-        <button class="ctrl-btn" id="btn-isolate-part" style="padding:3px 8px;font-size:11px;">👁️ Isolar Peça</button>
-      </div>
-      <p id="detail-desc"></p>
-    </div>
-
-    <!-- Abas de interação -->
     <div class="dock-tabs">
       <button class="dock-tab active" data-tab="rotate">🔄 Girar / Escala</button>
       <button class="dock-tab" data-tab="move">✥ Mover Posição</button>
-      <button class="dock-tab" data-tab="parts">🧩 Peças (Clique)</button>
+      <button class="dock-tab" data-tab="parts">🧩 Peças (Toque 3D)</button>
     </div>
 
-    <!-- Aba 1: Rotação 3 eixos + Zoom + Escala Real 1:1 -->
     <div class="dock-panel active" id="panel-rotate">
       <button class="ctrl-btn" id="btn-rot-y-left">↺ Y</button>
       <button class="ctrl-btn" id="btn-rot-y-right">↻ Y</button>
@@ -475,11 +671,10 @@
       <button class="ctrl-btn" id="btn-rot-z-right">↷ Z</button>
       <button class="ctrl-btn" id="btn-zoom-out">−</button>
       <button class="ctrl-btn" id="btn-zoom-in">+</button>
-      <button class="ctrl-btn real-btn" id="btn-real-scale" title="Alternar entre tamanho real (1:1) e tamanho padrão">1:1 Real</button>
+      <button class="ctrl-btn real-btn" id="btn-real-scale" title="Alternar entre tamanho real (1:1) e padrão">1:1 Real</button>
       <button class="ctrl-btn" id="btn-reset" title="Resetar posição, rotação e tamanho">⟲</button>
     </div>
 
-    <!-- Aba 2: Mover em X, Y e Z (para posicionar no chão ou mesa) -->
     <div class="dock-panel" id="panel-move">
       <button class="ctrl-btn" id="btn-move-left">← Esq</button>
       <button class="ctrl-btn" id="btn-move-right">→ Dir</button>
@@ -490,13 +685,11 @@
       <button class="ctrl-btn" id="btn-move-reset">⟲ Centro</button>
     </div>
 
-    <!-- Aba 3: Lista de peças clicáveis (todos os modelos) -->
     <div class="dock-panel" id="panel-parts">
       <span style="font-size:11px;color:var(--muted);">Aponte para um marcador ou toque diretamente na peça 3D.</span>
     </div>
   </aside>
 
-  <!-- Cena A-Frame + AR.js com suavização aprimorada -->
   <a-scene
     id="ar-scene"
     studio-env
@@ -530,7 +723,7 @@
       <a-entity class="ar-model-wrapper"><a-entity class="product-entity" klivim-product="code: KL-105"></a-entity></a-entity>
     </a-marker>
 
-    <!-- Palco acoplado à câmera: world-pivot compensa o giroscópio mantendo o objeto PARADO no mundo real -->
+    <!-- Palco espacial: world-pivot compensa o giroscópio mantendo o objeto PARADO no ambiente -->
     <a-entity id="ar-camera" camera>
       <a-entity id="world-pivot">
         <a-entity id="frozen-anchor" visible="false">
@@ -549,10 +742,8 @@
       const prodName = document.getElementById('prod-name');
       const prodMeta = document.getElementById('prod-meta');
       const prodStatus = document.getElementById('prod-status');
-      const detailBox = document.getElementById('detail-box');
-      const detailTitle = document.getElementById('detail-title');
-      const detailDesc = document.getElementById('detail-desc');
       const btnPin = document.getElementById('btn-pin');
+      const btnExplode = document.getElementById('btn-explode');
       const btnIsolatePart = document.getElementById('btn-isolate-part');
       const btnIsolateFault = document.getElementById('btn-isolate-fault');
       const btnRealScale = document.getElementById('btn-real-scale');
@@ -562,6 +753,15 @@
       const frozenAnchor = document.getElementById('frozen-anchor');
       const pinnedStage = document.getElementById('pinned-stage');
 
+      // Elementos do balão flutuante e setas 3D -> 2D
+      const calloutBox = document.getElementById('floating-callout');
+      const calloutTitle = document.getElementById('callout-title');
+      const calloutDesc = document.getElementById('callout-desc');
+      const calloutClose = document.getElementById('callout-close');
+      const calloutLine = document.getElementById('callout-line');
+      const calloutDot = document.getElementById('callout-dot');
+      const explodedTagsEl = document.getElementById('exploded-tags');
+
       let activeMarkerWrapper = null;
       let activeMarkerEntity = null;
       let lastProduct = null;
@@ -570,7 +770,7 @@
       let floatingActive = false;
       let lostTimer = null;
 
-      // Última pose exata capturada no espaço da câmera (evita pular/aumentar ao congelar)
+      // Última pose exata capturada no espaço da câmera
       const savedPos = new THREE.Vector3(0, -0.25, -4.8);
       const savedQuat = new THREE.Quaternion();
       const savedScale = new THREE.Vector3(1, 1, 1);
@@ -585,13 +785,12 @@
       let currentScale = 1.0;
       let isRealScale = false;
 
-      // Deltas aplicados a partir da pose congelada (quando fixado/auto-mantido)
+      // Deltas a partir da pose congelada
       let fRotX = 0, fRotY = 0, fRotZ = 0;
       let fPosX = 0, fPosY = 0, fPosZ = 0;
       let fScale = 1.0;
 
-      // Giroscópio do tablet (3DoF): compensa inversamente a rotação da câmera (Rt^-1 * R0)
-      // mantendo o objeto congelado PARADO no espaço real enquanto você vira/inclina o tablet
+      // Giroscópio 3DoF para manter objeto parado no espaço real
       let gyroEnabled = false;
       let hasGyroRef = false;
       const gyroRawQuat = new THREE.Quaternion();
@@ -602,6 +801,12 @@
       const q0 = new THREE.Quaternion();
       const q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
       const gyroEuler = new THREE.Euler();
+
+      // Estado das peças, isolamento e vista explodida
+      let selectedPartId = null;
+      let isIsolated = false;
+      let isExploded = false;
+      let miniTagMap = {};
 
       function computeDeviceQuat(alpha, beta, gamma, orient) {
         gyroEuler.set(beta, alpha, -gamma, 'YXZ');
@@ -635,18 +840,6 @@
         }
       }
 
-      window.KLIVIM_UPDATE_GYRO = function () {
-        if (!isFloatingMode() || !gyroEnabled || !hasGyroRef) return;
-        // Transformação exata para ponto fixo no mundo: P_cam(t) = Rt^-1 * R0 * P_local
-        gyroWorldQuat.copy(gyroRawQuat).invert().multiply(gyroRefQuat);
-        gyroSmoothQuat.slerp(gyroWorldQuat, 0.35);
-        worldPivot.object3D.quaternion.copy(gyroSmoothQuat);
-      };
-
-      // Estado de seleção/isolamento de peças
-      let selectedPartId = null;
-      let isIsolated = false;
-
       function isFloatingMode() {
         return manualPin || autoHeld;
       }
@@ -657,7 +850,6 @@
         });
       }
 
-      // Captura a pose 3D exata do modelo em relação à câmera enquanto o marcador está visível
       window.KLIVIM_CAPTURE_POSE = function () {
         if (isFloatingMode() || !activeMarkerWrapper || !cameraEl) return;
         const markerEl = activeMarkerWrapper.parentEl;
@@ -682,25 +874,22 @@
         }
       };
 
+      window.KLIVIM_UPDATE_GYRO = function () {
+        if (!isFloatingMode() || !gyroEnabled || !hasGyroRef) return;
+        gyroWorldQuat.copy(gyroRawQuat).invert().multiply(gyroRefQuat);
+        gyroSmoothQuat.slerp(gyroWorldQuat, 0.35);
+        worldPivot.object3D.quaternion.copy(gyroSmoothQuat);
+      };
+
       function getTargetProductEntity() {
-        if (isFloatingMode()) {
-          return pinnedStage.querySelector('.product-entity');
-        }
-        return activeMarkerEntity;
+        return isFloatingMode() ? pinnedStage.querySelector('.product-entity') : activeMarkerEntity;
       }
 
       function applyTransform() {
         if (isFloatingMode()) {
-          // Move no espaço da tela (X=esq/dir, Y=cima/baixo, Z=perto/longe) a partir da posição congelada
-          frozenAnchor.object3D.position.set(
-            savedPos.x + fPosX,
-            savedPos.y + fPosY,
-            savedPos.z + fPosZ
-          );
+          frozenAnchor.object3D.position.set(savedPos.x + fPosX, savedPos.y + fPosY, savedPos.z + fPosZ);
           frozenAnchor.object3D.quaternion.copy(savedQuat);
           frozenAnchor.object3D.scale.copy(savedScale);
-
-          // Rotação manual (botões/arraste) e zoom sobre o objeto parado no espaço real
           pinnedStage.object3D.rotation.set(fRotX, fRotY, fRotZ);
           pinnedStage.object3D.scale.setScalar(fScale);
         } else if (activeMarkerWrapper) {
@@ -710,26 +899,145 @@
         }
       }
 
+      // Projeta ponto 3D do mundo para coordenadas 2D da tela
+      function projectToScreen(worldVec) {
+        if (!sceneEl.camera) return null;
+        const v = worldVec.clone().project(sceneEl.camera);
+        if (v.z > 1 || v.z < -1) return null; // atrás da câmera
+        return {
+          x: (v.x * 0.5 + 0.5) * window.innerWidth,
+          y: (-v.y * 0.5 + 0.5) * window.innerHeight
+        };
+      }
+
+      function hideCalloutVisuals() {
+        calloutBox.classList.remove('visible');
+        calloutLine.style.display = 'none';
+        calloutDot.style.display = 'none';
+      }
+
+      function rebuildExplodedMiniTags(product) {
+        explodedTagsEl.innerHTML = '';
+        miniTagMap = {};
+        if (!product || !product.parts) return;
+        const faultPart = product.fault ? product.fault.partName : null;
+
+        product.parts.forEach(part => {
+          const el = document.createElement('button');
+          el.className = 'mini-tag' + (faultPart === part.id ? ' fault-tag' : '');
+          el.textContent = (faultPart === part.id ? '⚠️ ' : '') + part.name;
+          el.style.display = 'none';
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            selectPart(part.id);
+          });
+          explodedTagsEl.appendChild(el);
+          miniTagMap[part.id] = el;
+        });
+      }
+
+      // Atualiza posição do balão + seta flutuante e das mini-etiquetas a cada frame
+      window.KLIVIM_UPDATE_CALLOUTS = function () {
+        const prodEnt = getTargetProductEntity();
+        const comp = prodEnt && prodEnt.components && prodEnt.components['klivim-product'];
+        const visibleModel = prodEnt && (isFloatingMode() ? frozenAnchor.object3D.visible : (activeMarkerWrapper && activeMarkerWrapper.parentEl.object3D.visible));
+
+        if (!comp || !visibleModel || !lastProduct) {
+          hideCalloutVisuals();
+          Object.values(miniTagMap).forEach(el => { el.style.display = 'none'; });
+          return;
+        }
+
+        // 1. Mini-etiquetas flutuantes em todas as peças quando explodido (exceto a que já tem balão aberto)
+        const showMiniTags = isExploded && !isIsolated;
+        Object.keys(miniTagMap).forEach(pid => {
+          const tagEl = miniTagMap[pid];
+          if (!showMiniTags || pid === selectedPartId) {
+            tagEl.style.display = 'none';
+            return;
+          }
+          const wc = comp.getPartWorldCenter(pid);
+          const sc = wc ? projectToScreen(wc) : null;
+          if (!sc || sc.x < 10 || sc.x > window.innerWidth - 10 || sc.y < 60 || sc.y > window.innerHeight - 170) {
+            tagEl.style.display = 'none';
+          } else {
+            tagEl.style.display = 'block';
+            tagEl.style.left = sc.x + 'px';
+            tagEl.style.top = (sc.y - 18) + 'px';
+          }
+        });
+
+        // 2. Balão principal + seta guia apontando diretamente para a peça selecionada
+        if (!selectedPartId) {
+          hideCalloutVisuals();
+          return;
+        }
+
+        const worldCenter = comp.getPartWorldCenter(selectedPartId);
+        const screenPt = worldCenter ? projectToScreen(worldCenter) : null;
+        if (!screenPt) {
+          hideCalloutVisuals();
+          return;
+        }
+
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        const boxW = Math.min(245, W - 24);
+        const boxH = calloutBox.offsetHeight || 115;
+
+        // Posiciona o balão ao lado da peça (esquerda ou direita) respeitando topo e painel inferior
+        const placeRight = screenPt.x < W * 0.52;
+        let bx = placeRight ? screenPt.x + 48 : screenPt.x - boxW - 48;
+        bx = Math.max(12, Math.min(W - boxW - 12, bx));
+
+        let by = screenPt.y - boxH * 0.5;
+        by = Math.max(66, Math.min(H - 185 - boxH, by));
+
+        calloutBox.style.left = bx + 'px';
+        calloutBox.style.top = by + 'px';
+        calloutBox.classList.add('visible');
+
+        // Linha/seta conectando a borda do balão até o centro exato da peça 3D
+        const startX = (bx + boxW < screenPt.x) ? (bx + boxW) : (bx > screenPt.x ? bx : bx + boxW * 0.5);
+        const startY = by + boxH * 0.5;
+
+        const isFault = lastProduct.fault && lastProduct.fault.partName === selectedPartId;
+        const color = isFault ? '#ef4444' : '#38bdf8';
+        calloutLine.setAttribute('x1', startX);
+        calloutLine.setAttribute('y1', startY);
+        calloutLine.setAttribute('x2', screenPt.x);
+        calloutLine.setAttribute('y2', screenPt.y);
+        calloutLine.setAttribute('stroke', color);
+        calloutLine.setAttribute('marker-end', isFault ? 'url(#arrow-red)' : 'url(#arrow-cyan)');
+        calloutLine.style.display = 'block';
+
+        calloutDot.setAttribute('cx', screenPt.x);
+        calloutDot.setAttribute('cy', screenPt.y);
+        calloutDot.setAttribute('fill', color);
+        calloutDot.style.display = 'block';
+      };
+
       function syncPartHighlights() {
         document.querySelectorAll('.product-entity').forEach(ent => {
           const comp = ent.components && ent.components['klivim-product'];
           if (!comp || !comp.product || !lastProduct) return;
           if (comp.product.code === lastProduct.code) {
-            comp.applyPartState(selectedPartId, isIsolated);
+            comp.applyPartState(selectedPartId, isIsolated, isExploded);
           }
         });
 
-        // Atualiza destaque nos chips de peça
         panelParts.querySelectorAll('.part-chip').forEach(chip => {
           chip.classList.toggle('selected', chip.dataset.partId === selectedPartId);
         });
 
         btnIsolatePart.textContent = isIsolated ? '👁️ Mostrar Tudo' : '👁️ Isolar Peça';
+        btnExplode.classList.toggle('active', isExploded);
+        btnExplode.textContent = isExploded ? '🧲 Montar' : '💥 Explodir';
 
         const faultPart = lastProduct && lastProduct.fault ? lastProduct.fault.partName : null;
         btnIsolateFault.classList.toggle('active', Boolean(isIsolated && faultPart && selectedPartId === faultPart));
         btnIsolateFault.textContent = (isIsolated && faultPart && selectedPartId === faultPart)
-          ? '👁️ Mostrar Motor'
+          ? '👁️ Mostrar Tudo'
           : '⚠️ Isolar Erro';
       }
 
@@ -744,13 +1052,19 @@
         if (typeof forceIsolate === 'boolean') isIsolated = forceIsolate;
 
         const isFaultPart = lastProduct.fault && lastProduct.fault.partName === part.id;
-        detailBox.classList.add('visible');
-        detailBox.classList.toggle('is-fault', Boolean(isFaultPart));
-        detailTitle.textContent = isFaultPart ? `⚠️ ${part.name} — ${lastProduct.fault.title}` : `🧩 ${part.name}`;
-        detailDesc.textContent = isFaultPart ? lastProduct.fault.description : part.description;
+        calloutBox.classList.toggle('is-fault', Boolean(isFaultPart));
+        calloutTitle.textContent = isFaultPart ? `⚠️ ${part.name} — ${lastProduct.fault.title}` : `🧩 ${part.name}`;
+        calloutDesc.textContent = isFaultPart ? lastProduct.fault.description : part.description;
 
         syncPartHighlights();
       }
+
+      calloutClose.addEventListener('click', () => {
+        selectedPartId = null;
+        isIsolated = false;
+        hideCalloutVisuals();
+        syncPartHighlights();
+      });
 
       function renderPartsPanel(product) {
         panelParts.innerHTML = '';
@@ -764,9 +1078,8 @@
           chip.textContent = isFault ? `⚠️ ${part.name}` : part.name;
           chip.addEventListener('click', () => {
             if (selectedPartId === part.id && !isIsolated) {
-              // segundo clique na mesma peça desmarca
               selectedPartId = null;
-              detailBox.classList.remove('visible');
+              hideCalloutVisuals();
               syncPartHighlights();
             } else {
               selectPart(part.id);
@@ -781,11 +1094,12 @@
         prodName.textContent = `${product.code} — ${product.name}`;
         prodMeta.textContent = `ID: ${product.id} • ${product.type} • ${product.weightKg} kg • Real: ${product.dimensions}`;
         btnPin.disabled = false;
+        btnExplode.disabled = false;
 
         if (manualPin) {
-          statusEl.textContent = `📌 ${product.code} fixado (mova e gire livremente)`;
+          statusEl.textContent = `📌 ${product.code} fixado no espaço`;
         } else if (autoHeld) {
-          statusEl.textContent = `🔄 ${product.code} mantido na tela (volte ao marcador para 6DoF)`;
+          statusEl.textContent = `🔄 ${product.code} mantido na tela`;
         } else {
           statusEl.textContent = `🎯 Marcador #${product.markerValue} ancorado em AR`;
         }
@@ -794,16 +1108,10 @@
           prodStatus.textContent = 'FALHA';
           prodStatus.className = 'status-badge fault';
           btnIsolateFault.style.display = 'inline-block';
-          if (!selectedPartId) {
-            detailBox.classList.add('visible', 'is-fault');
-            detailTitle.textContent = `⚠️ ${product.fault.title}`;
-            detailDesc.textContent = product.fault.description;
-          }
         } else {
           prodStatus.textContent = 'OK';
           prodStatus.className = 'status-badge ok';
           btnIsolateFault.style.display = 'none';
-          if (!selectedPartId) detailBox.classList.remove('visible');
         }
       }
 
@@ -819,7 +1127,6 @@
           pinnedStage.appendChild(child);
         }
 
-        // Se está entrando no modo congelado agora, zera os deltas para congelar EXATAMENTE na última pose
         if (!floatingActive) {
           fPosX = 0; fPosY = 0; fPosZ = 0;
           fRotX = 0; fRotY = 0; fRotZ = 0;
@@ -855,10 +1162,7 @@
       function setManualPin(pin) {
         if (pin && !lastProduct) return;
         requestGyroPermissionIfNeeded();
-        // Captura a pose exata no exato instante do clique antes de ativar o modo fixado
-        if (pin && !floatingActive) {
-          window.KLIVIM_CAPTURE_POSE();
-        }
+        if (pin && !floatingActive) window.KLIVIM_CAPTURE_POSE();
         manualPin = pin;
         if (pin) autoHeld = false;
         if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
@@ -878,14 +1182,20 @@
 
       btnPin.addEventListener('click', () => setManualPin(!manualPin));
 
-      // Botão Isolar Peça selecionada
+      // Botão Explodir / Montar
+      btnExplode.addEventListener('click', () => {
+        if (!lastProduct) return;
+        isExploded = !isExploded;
+        if (isExploded && isIsolated) isIsolated = false; // mostra todas as peças separadas ao explodir
+        syncPartHighlights();
+      });
+
       btnIsolatePart.addEventListener('click', () => {
         if (!selectedPartId) return;
         isIsolated = !isIsolated;
         syncPartHighlights();
       });
 
-      // Botão rápido Isolar Erro (vai direto na peça defeituosa e oculta o resto)
       btnIsolateFault.addEventListener('click', () => {
         if (!lastProduct || !lastProduct.fault) return;
         const faultPart = lastProduct.fault.partName;
@@ -897,7 +1207,7 @@
         }
       });
 
-      // Eventos dos marcadores AR.js + Persistência Inteligente (não some se sair 1mm!)
+      // Eventos dos marcadores AR.js + Persistência Inteligente
       document.querySelectorAll('a-marker').forEach(marker => {
         const code = marker.getAttribute('data-code');
         marker.addEventListener('markerFound', () => {
@@ -915,12 +1225,20 @@
               lastProduct = product;
               selectedPartId = null;
               isIsolated = false;
+              isExploded = false;
               isRealScale = false;
               currentScale = 1.0;
               rotX = 0; rotY = 0; rotZ = 0;
               posX = 0; posY = 0; posZ = 0;
               btnRealScale.classList.remove('active');
               renderPartsPanel(product);
+              rebuildExplodedMiniTags(product);
+              // Se o produto tiver falha, já exibe o balão flutuante apontando para a peça defeituosa!
+              if (product.status === 'FALHA' && product.fault) {
+                selectPart(product.fault.partName, false);
+              } else {
+                hideCalloutVisuals();
+              }
             }
             applyTransform();
             updateHUD(lastProduct);
@@ -933,7 +1251,6 @@
             activeMarkerWrapper = null;
             activeMarkerEntity = null;
             if (!manualPin && lastProduct) {
-              // Aguarda 220ms; se o marcador não voltar, mantém a peça na tela automaticamente!
               if (lostTimer) clearTimeout(lostTimer);
               lostTimer = setTimeout(() => {
                 if (!activeMarkerWrapper && !manualPin && lastProduct) {
@@ -947,7 +1264,6 @@
         });
       });
 
-      // Navegação entre abas do painel inferior
       document.querySelectorAll('.dock-tab').forEach(tab => {
         tab.addEventListener('click', () => {
           document.querySelectorAll('.dock-tab').forEach(t => t.classList.remove('active'));
@@ -957,7 +1273,6 @@
         });
       });
 
-      // Controles de Rotação (3 eixos), Zoom e Escala Real 1:1
       const ROT_STEP = Math.PI / 6;
       const MOVE_STEP = 0.28;
 
@@ -983,34 +1298,24 @@
       document.getElementById('btn-zoom-in').addEventListener('click', () => {
         isRealScale = false;
         btnRealScale.classList.remove('active');
-        if (isFloatingMode()) {
-          fScale = Math.min(5.0, fScale * 1.22);
-        } else {
-          currentScale = Math.min(5.5, currentScale * 1.22);
-        }
+        if (isFloatingMode()) fScale = Math.min(5.0, fScale * 1.22);
+        else currentScale = Math.min(5.5, currentScale * 1.22);
         applyTransform();
       });
       document.getElementById('btn-zoom-out').addEventListener('click', () => {
         isRealScale = false;
         btnRealScale.classList.remove('active');
-        if (isFloatingMode()) {
-          fScale = Math.max(0.2, fScale / 1.22);
-        } else {
-          currentScale = Math.max(0.25, currentScale / 1.22);
-        }
+        if (isFloatingMode()) fScale = Math.max(0.2, fScale / 1.22);
+        else currentScale = Math.max(0.25, currentScale / 1.22);
         applyTransform();
       });
 
-      // Botão 1:1 Real / Redefinir Tamanho Proporcional
       btnRealScale.addEventListener('click', () => {
         if (!lastProduct) return;
         isRealScale = !isRealScale;
         const targetAbsScale = isRealScale ? (lastProduct.realScale || 3.0) : 1.0;
-        if (isFloatingMode()) {
-          fScale = targetAbsScale / (scaleAtFreeze || 1.0);
-        } else {
-          currentScale = targetAbsScale;
-        }
+        if (isFloatingMode()) fScale = targetAbsScale / (scaleAtFreeze || 1.0);
+        else currentScale = targetAbsScale;
         btnRealScale.classList.toggle('active', isRealScale);
         applyTransform();
       });
@@ -1036,7 +1341,6 @@
         applyTransform();
       });
 
-      // Controles de Movimento Livre (X, Y, Z) para posicionar no chão/mesa
       document.getElementById('btn-move-left').addEventListener('click', () => adjustMove(-MOVE_STEP, 0, 0));
       document.getElementById('btn-move-right').addEventListener('click', () => adjustMove(MOVE_STEP, 0, 0));
       document.getElementById('btn-move-up').addEventListener('click', () => adjustMove(0, MOVE_STEP, 0));
@@ -1055,7 +1359,7 @@
       let downX = 0, downY = 0, lastX = 0, lastY = 0, dragging = false, moved = false;
 
       function isUI(el) {
-        return el && el.closest('.topbar, .info-card');
+        return el && el.closest('.topbar, .info-card, #floating-callout, .mini-tag');
       }
 
       function tryPickPart(clientX, clientY) {
@@ -1076,8 +1380,7 @@
 
       document.addEventListener('touchstart', e => {
         if (isUI(e.target) || e.touches.length !== 1) return;
-        dragging = true;
-        moved = false;
+        dragging = true; moved = false;
         downX = lastX = e.touches[0].clientX;
         downY = lastY = e.touches[0].clientY;
       }, { passive: true, capture: true });
