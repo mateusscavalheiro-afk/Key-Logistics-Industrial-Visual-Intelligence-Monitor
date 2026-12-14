@@ -8,18 +8,20 @@
 
   const PRODUCT_CATALOG = [
     {
+      markerValue: 0,
       code: 'KL-101',
       id: 'PRD-0101',
-      name: 'Motor Elétrico WEG W22',
+      name: 'Motor Elétrico 256T (CAD)',
       type: 'Motor Trifásico',
       weightKg: 30,
       status: 'OK',
       fault: null,
       modelType: 'motor_w22',
-      glbUrl: null,
+      glbUrl: 'models/motor_256t.glb',
       sketchfabId: null
     },
     {
+      markerValue: 1,
       code: 'KL-102',
       id: 'PRD-0102',
       name: 'Motoredutor Industrial HGF',
@@ -37,6 +39,7 @@
       sketchfabId: null
     },
     {
+      markerValue: 2,
       code: 'KL-103',
       id: 'PRD-0103',
       name: 'Eixo de Transmissão Usinado',
@@ -54,6 +57,7 @@
       sketchfabId: null
     },
     {
+      markerValue: 3,
       code: 'KL-104',
       id: 'PRD-0104',
       name: 'Engrenagem Cilíndrica de Aço',
@@ -66,6 +70,7 @@
       sketchfabId: null
     },
     {
+      markerValue: 4,
       code: 'KL-105',
       id: 'PRD-0105',
       name: 'Módulo Metálico Reforçado',
@@ -88,6 +93,11 @@
     if (!code) return null;
     const normalized = String(code).trim().toUpperCase();
     return PRODUCT_CATALOG.find(item => item.code.toUpperCase() === normalized || item.id.toUpperCase() === normalized) || null;
+  }
+
+  function getProductByMarker(markerValue) {
+    const num = Number(markerValue);
+    return PRODUCT_CATALOG.find(item => item.markerValue === num) || null;
   }
 
   function tagPart(meshOrGroup, partName) {
@@ -411,6 +421,7 @@
   global.KLIVIM_PRODUCTS = {
     catalog: PRODUCT_CATALOG,
     getByCode: getProductByCode,
+    getByMarker: getProductByMarker,
     createMesh: createProductMesh
   };
 })(window);
