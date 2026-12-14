@@ -530,10 +530,12 @@
       <a-entity class="ar-model-wrapper"><a-entity class="product-entity" klivim-product="code: KL-105"></a-entity></a-entity>
     </a-marker>
 
-    <!-- Palco acoplado à câmera: frozen-anchor congela na última posição/escala exata do marcador -->
+    <!-- Palco acoplado à câmera: world-pivot compensa o giroscópio mantendo o objeto PARADO no mundo real -->
     <a-entity id="ar-camera" camera>
-      <a-entity id="frozen-anchor" visible="false">
-        <a-entity id="pinned-stage"></a-entity>
+      <a-entity id="world-pivot">
+        <a-entity id="frozen-anchor" visible="false">
+          <a-entity id="pinned-stage"></a-entity>
+        </a-entity>
       </a-entity>
     </a-entity>
   </a-scene>
@@ -556,6 +558,7 @@
       const btnRealScale = document.getElementById('btn-real-scale');
       const panelParts = document.getElementById('panel-parts');
       const cameraEl = document.getElementById('ar-camera');
+      const worldPivot = document.getElementById('world-pivot');
       const frozenAnchor = document.getElementById('frozen-anchor');
       const pinnedStage = document.getElementById('pinned-stage');
 
@@ -587,15 +590,14 @@
       let fPosX = 0, fPosY = 0, fPosZ = 0;
       let fScale = 1.0;
 
-      // Giroscópio do tablet (3DoF) para conferir ângulos da peça congelada ao movimentar/inclinar o tablet
+      // Giroscópio do tablet (3DoF): compensa inversamente a rotação da câmera (Rt^-1 * R0)
+      // mantendo o objeto congelado PARADO no espaço real enquanto você vira/inclina o tablet
       let gyroEnabled = false;
       let hasGyroRef = false;
       const gyroRawQuat = new THREE.Quaternion();
-      const gyroRefInv = new THREE.Quaternion();
-      const gyroDeltaQuat = new THREE.Quaternion();
+      const gyroRefQuat = new THREE.Quaternion();
+      const gyroWorldQuat = new THREE.Quaternion();
       const gyroSmoothQuat = new THREE.Quaternion();
-      const manualEuler = new THREE.Euler();
-      const manualQuat = new THREE.Quaternion();
       const zee = new THREE.Vector3(0, 0, 1);
       const q0 = new THREE.Quaternion();
       const q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
@@ -621,7 +623,7 @@
         gyroEnabled = true;
 
         if (isFloatingMode() && !hasGyroRef) {
-          gyroRefInv.copy(gyroRawQuat).invert();
+          gyroRefQuat.copy(gyroRawQuat);
           gyroSmoothQuat.identity();
           hasGyroRef = true;
         }
@@ -635,12 +637,10 @@
 
       window.KLIVIM_UPDATE_GYRO = function () {
         if (!isFloatingMode() || !gyroEnabled || !hasGyroRef) return;
-        // Delta de orientação do tablet: ao virar/inclinar o tablet, o ângulo da peça acompanha suavemente
-        gyroDeltaQuat.copy(gyroRefInv).multiply(gyroRawQuat);
-        // Amplifica levemente o movimento para inspecionar laterais/topo com conforto sem precisar girar 180° o braço
-        const amplified = new THREE.Quaternion().identity().slerp(gyroDeltaQuat, 1.45);
-        gyroSmoothQuat.slerp(amplified, 0.18);
-        applyTransform();
+        // Transformação exata para ponto fixo no mundo: P_cam(t) = Rt^-1 * R0 * P_local
+        gyroWorldQuat.copy(gyroRawQuat).invert().multiply(gyroRefQuat);
+        gyroSmoothQuat.slerp(gyroWorldQuat, 0.35);
+        worldPivot.object3D.quaternion.copy(gyroSmoothQuat);
       };
 
       // Estado de seleção/isolamento de peças
@@ -700,14 +700,8 @@
           frozenAnchor.object3D.quaternion.copy(savedQuat);
           frozenAnchor.object3D.scale.copy(savedScale);
 
-          // Combina a rotação manual (botões/arraste) com o giroscópio do tablet
-          manualEuler.set(fRotX, fRotY, fRotZ, 'YXZ');
-          manualQuat.setFromEuler(manualEuler);
-          if (gyroEnabled && hasGyroRef) {
-            pinnedStage.object3D.quaternion.copy(gyroSmoothQuat).multiply(manualQuat);
-          } else {
-            pinnedStage.object3D.quaternion.copy(manualQuat);
-          }
+          // Rotação manual (botões/arraste) e zoom sobre o objeto parado no espaço real
+          pinnedStage.object3D.rotation.set(fRotX, fRotY, fRotZ);
           pinnedStage.object3D.scale.setScalar(fScale);
         } else if (activeMarkerWrapper) {
           activeMarkerWrapper.object3D.rotation.set(rotX, rotY, rotZ);
@@ -832,8 +826,9 @@
           fScale = 1.0;
           hasGyroRef = false;
           gyroSmoothQuat.identity();
+          worldPivot.object3D.quaternion.identity();
           if (gyroEnabled) {
-            gyroRefInv.copy(gyroRawQuat).invert();
+            gyroRefQuat.copy(gyroRawQuat);
             hasGyroRef = true;
           }
           if (!hasSavedPose) {
@@ -1026,8 +1021,9 @@
           fPosX = 0; fPosY = 0; fPosZ = 0;
           fScale = 1.0;
           if (gyroEnabled) {
-            gyroRefInv.copy(gyroRawQuat).invert();
+            gyroRefQuat.copy(gyroRawQuat);
             gyroSmoothQuat.identity();
+            worldPivot.object3D.quaternion.identity();
             hasGyroRef = true;
           }
         } else {
