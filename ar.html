@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KLIVIM — Inspeção WebAR de Produtos</title>
+  <style>
+    :root {
+      --bg-dark: #0b1120;
+      --panel-bg: rgba(15, 23, 42, 0.86);
+      --border: rgba(148, 163, 184, 0.25);
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --fault: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Vídeo da câmera ao fundo */
+    #camera-feed {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+      background: #0f172a;
+    }
+
+    /* Canvas 3D transparente sobre a câmera */
+    #ar-canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+    }
+
+    /* Cabeçalho superior */
+    .topbar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .topbar > * { pointer-events: auto; }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .brand-tag {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-back {
+      background: var(--panel-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .btn-back:hover {
+      border-color: var(--accent);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    /* Mira central de leitura QR */
+    .scan-reticle {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 210px;
+      height: 210px;
+      border: 2px dashed rgba(56, 189, 248, 0.55);
+      border-radius: 16px;
+      z-index: 3;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 10px;
+      transition: opacity 0.25s;
+    }
+
+    .scan-reticle.hidden { opacity: 0; }
+
+    .scan-reticle span {
+      font-size: 11px;
+      color: #e0f2fe;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Painel técnico do produto */
+    .info-card {
+      position: fixed;
+      top: 66px;
+      right: 12px;
+      width: 300px;
+      max-width: calc(100vw - 24px);
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .info-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .info-title { font-size: 15px; font-weight: 700; }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .status-badge.ok {
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .status-badge.fault {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .meta-item {
+      background: rgba(30, 41, 59, 0.7);
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .meta-label { color: var(--muted); font-size: 10px; display: block; }
+    .meta-value { font-weight: 600; color: var(--text); }
+
+    .fault-box {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: none;
+    }
+
+    .fault-box.visible { display: block; }
+    .fault-box strong { color: #fca5a5; display: block; margin-bottom: 2px; }
+    .fault-box p { color: #fecaca; line-height: 1.35; }
+
+    .controls-hint {
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    /* Barra inferior de teste rápido (fallback sem câmera/QR) */
+    .quick-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      background: var(--panel-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .quick-label {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      margin-right: 4px;
+    }
+
+    .quick-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .quick-btn:hover, .quick-btn.active {
+      border-color: var(--accent);
+      background: rgba(14, 165, 233, 0.2);
+      color: #e0f2fe;
+    }
+  </style>
+</head>
+<body>
+  <video id="camera-feed" autoplay playsinline muted></video>
+  <div id="ar-canvas-container"></div>
+
+  <div class="topbar">
+    <div class="brand-pill">
+      <span class="brand-tag">KLIVIM WebAR</span>
+      <span id="camera-status">Iniciando câmera...</span>
+    </div>
+    <a class="btn-back" href="index.html">← Voltar à Simulação</a>
+  </div>
+
+  <div class="scan-reticle" id="scan-reticle">
+    <span>Aponte para o QR Code (KL-101 a KL-105)</span>
+  </div>
+
+  <aside class="info-card" id="info-card">
+    <div class="info-header">
+      <span class="info-title" id="prod-name">Aguardando código...</span>
+      <span class="status-badge ok" id="prod-status">--</span>
+    </div>
+    <div class="meta-grid">
+      <div class="meta-item"><span class="meta-label">ID</span><span class="meta-value" id="prod-id">--</span></div>
+      <div class="meta-item"><span class="meta-label">Código</span><span class="meta-value" id="prod-code">--</span></div>
+      <div class="meta-item"><span class="meta-label">Tipo</span><span class="meta-value" id="prod-type">--</span></div>
+      <div class="meta-item"><span class="meta-label">Peso</span><span class="meta-value" id="prod-weight">--</span></div>
+    </div>
+    <div class="fault-box" id="fault-box">
+      <strong id="fault-title">Falha Detectada</strong>
+      <p id="fault-desc"></p>
+    </div>
+    <div class="controls-hint">
+      Arraste para girar o modelo 3D • Pinça ou scroll para dar zoom.
+    </div>
+  </aside>
+
+  <div class="quick-bar" id="quick-bar">
+    <span class="quick-label">Teste rápido:</span>
+  </div>
+
+  <!-- Bibliotecas estáticas via CDN (compatível com GitHub Pages) -->
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="products-data.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const video = document.getElementById('camera-feed');
+      const cameraStatus = document.getElementById('camera-status');
+      const reticle = document.getElementById('scan-reticle');
+      const container = document.getElementById('ar-canvas-container');
+
+      // 1. Setup Three.js com fundo transparente sobre a câmera
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(1.1, 0.85, 1.35);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 0.6;
+      controls.maxDistance = 4.0;
+      controls.target.set(0, 0.25, 0);
+
+      // Iluminação
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+      dirLight.position.set(2, 4, 3);
+      scene.add(dirLight);
+
+      let currentGroup = null;
+      let faultMarker = null;
+      let activeCode = null;
+
+      function loadProductInAR(code) {
+        const product = window.KLIVIM_PRODUCTS.getByCode(code);
+        if (!product || activeCode === product.code) return;
+        activeCode = product.code;
+
+        // Remove modelo anterior
+        if (currentGroup) {
+          scene.remove(currentGroup);
+          currentGroup = null;
+          faultMarker = null;
+        }
+
+        // Cria novo modelo 3D
+        currentGroup = window.KLIVIM_PRODUCTS.createMesh(THREE, product.modelType);
+        scene.add(currentGroup);
+
+        // Se houver falha, adiciona marcador vermelho pulsante na coordenada exata
+        if (product.status === 'FALHA' && product.fault) {
+          const markerGroup = new THREE.Group();
+          const sphere = new THREE.Mesh(
+            new THREE.SphereGeometry(0.055, 16, 16),
+            new THREE.MeshBasicMaterial({ color: 0xef4444 })
+          );
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.075, 0.105, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfca5a5, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+          );
+          ring.rotation.x = Math.PI / 2;
+          markerGroup.add(sphere);
+          markerGroup.add(ring);
+          markerGroup.position.set(...product.fault.position);
+          currentGroup.add(markerGroup);
+          faultMarker = markerGroup;
+        }
+
+        // Atualiza painel técnico
+        document.getElementById('prod-name').textContent = product.name;
+        document.getElementById('prod-id').textContent = product.id;
+        document.getElementById('prod-code').textContent = product.code;
+        document.getElementById('prod-type').textContent = product.type;
+        document.getElementById('prod-weight').textContent = product.weightKg + ' kg';
+
+        const statusEl = document.getElementById('prod-status');
+        const faultBox = document.getElementById('fault-box');
+        if (product.status === 'FALHA' && product.fault) {
+          statusEl.textContent = 'FALHA';
+          statusEl.className = 'status-badge fault';
+          document.getElementById('fault-title').textContent = product.fault.title;
+          document.getElementById('fault-desc').textContent = product.fault.description;
+          faultBox.classList.add('visible');
+        } else {
+          statusEl.textContent = 'OK';
+          statusEl.className = 'status-badge ok';
+          faultBox.classList.remove('visible');
+        }
+
+        reticle.classList.add('hidden');
+        document.querySelectorAll('.quick-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.code === product.code);
+        });
+      }
+
+      // 2. Barra de teste rápido
+      const quickBar = document.getElementById('quick-bar');
+      window.KLIVIM_PRODUCTS.catalog.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'quick-btn';
+        btn.dataset.code = item.code;
+        btn.textContent = `${item.code} (${item.status})`;
+        btn.addEventListener('click', () => loadProductInAR(item.code));
+        quickBar.appendChild(btn);
+      });
+
+      // 3. Inicialização da câmera + leitor de QR Code
+      const scanCanvas = document.createElement('canvas');
+      const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+
+      async function startCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          cameraStatus.textContent = 'Câmera indisponível (use o teste rápido)';
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment' },
+            audio: false
+          });
+          video.srcObject = stream;
+          cameraStatus.textContent = 'Câmera ativa • Escaneando QR';
+          requestAnimationFrame(scanQRFrame);
+        } catch (err) {
+          cameraStatus.textContent = 'Sem permissão de câmera (use o teste rápido)';
+        }
+      }
+
+      function scanQRFrame() {
+        if (video.readyState === video.HAVE_ENOUGH_DATA && window.jsQR) {
+          scanCanvas.width = video.videoWidth;
+          scanCanvas.height = video.videoHeight;
+          scanCtx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
+          const imageData = scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+          const qr = window.jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+          if (qr && qr.data) {
+            loadProductInAR(qr.data);
+          }
+        }
+        requestAnimationFrame(scanQRFrame);
+      }
+
+      // 4. Loop de renderização 3D
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        if (faultMarker) {
+          const pulse = 1 + Math.sin(t * 6) * 0.25;
+          faultMarker.scale.setScalar(pulse);
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      startCamera();
+      animate();
+
+      // Carrega produto se vier via parâmetro ?produto=KL-102
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('produto')) {
+        loadProductInAR(params.get('produto'));
+      }
+    })();
+  </script>
+</body>
+</html>
