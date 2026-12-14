@@ -22,10 +22,14 @@ Desenvolver um sistema inteligente capaz de monitorar acontecimentos no chão de
 5. Verificar os alertas gerados e tomar as medidas necessárias.
 
 ## 👥 Divisão de tarefas
+### Vinicius Rodrigues
+Adaptação e implementação do Front-end de acordo com os requisitos do projeto: Reestruturação e modernização do Front-end, incluindo redesign da interface, organização dos controles em abas, melhorias de responsividade e aprimoramento dos efeitos visuais da simulação 3D.
 
-| Integrante | Responsabilidade |
-|---|---|
-| **Lais** | Documentação do projeto e desenvolvimento do arquivo README.md. |
-| **Mateus** | Adaptação e implementação do Back-end às necessidades do projeto. |
-| **Kevin** | Disponibilização e fornecimento dos materiais e arquivos originais utilizados como base para o projeto. |
-| **Vinicius** | Adaptação e implementação do Front-end de acordo com os requisitos do projeto. |
+### Lais Berndt
+Documentação do projeto e desenvolvimento do arquivo README.md: Elaboração, organização e estruturação de toda a documentação técnica do projeto.
+
+### Kevin Hammarstron
+Disponibilização e fornecimento dos materiais e arquivos originais utilizados como base para o projeto:
+
+### Mateus Cavalheiro
+Adaptação e implementação do Back-end às necessidades do projeto:
