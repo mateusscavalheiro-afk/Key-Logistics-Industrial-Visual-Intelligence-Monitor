@@ -12,9 +12,10 @@
 
   <style>
     :root {
-      --panel-bg: rgba(15, 23, 42, 0.88);
+      --panel-bg: rgba(15, 23, 42, 0.90);
       --border: rgba(148, 163, 184, 0.28);
       --accent: #38bdf8;
+      --fault: #ef4444;
       --text: #f1f5f9;
       --muted: #94a3b8;
     }
@@ -35,7 +36,7 @@
       top: 10px;
       left: 10px;
       right: 10px;
-      z-index: 20;
+      z-index: 25;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -60,42 +61,75 @@
     }
 
     .brand-tag {
-      background: rgba(56, 189, 248, 0.2);
+      background: rgba(56, 189, 248, 0.22);
       color: var(--accent);
       padding: 2px 7px;
       border-radius: 6px;
       font-size: 11px;
     }
 
-    .top-actions { display: flex; gap: 6px; }
+    .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-    .nav-btn {
+    .nav-btn, .ctrl-btn {
       background: var(--panel-bg);
       backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       color: var(--text);
       text-decoration: none;
-      padding: 7px 12px;
-      border-radius: 10px;
+      padding: 6px 10px;
+      border-radius: 8px;
       font-size: 12px;
       font-weight: 600;
+      cursor: pointer;
     }
 
     .nav-btn.primary { border-color: rgba(56, 189, 248, 0.6); color: #e0f2fe; }
 
+    .ctrl-btn.pin-btn {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.35);
+      color: #ffffff;
+    }
+
+    .ctrl-btn.pin-btn.active {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.45);
+      color: #ffffff;
+    }
+
+    .ctrl-btn.real-btn.active {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.3);
+      color: #dcfce7;
+    }
+
+    .ctrl-btn.fault-btn {
+      border-color: rgba(239, 68, 68, 0.75);
+      background: rgba(239, 68, 68, 0.28);
+      color: #fee2e2;
+    }
+
+    .ctrl-btn.fault-btn.active {
+      background: rgba(239, 68, 68, 0.65);
+      color: #ffffff;
+    }
+
+    .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Painel inferior interativo */
     .info-card {
       position: fixed;
-      bottom: 12px;
-      left: 12px;
-      right: 12px;
-      max-width: 460px;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      max-width: 520px;
       margin: 0 auto;
       background: var(--panel-bg);
       backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px 14px;
-      z-index: 20;
+      padding: 11px 13px;
+      z-index: 25;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -109,6 +143,9 @@
     }
 
     .info-title { font-size: 14px; font-weight: 700; }
+    .info-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .header-right { display: flex; align-items: center; gap: 6px; }
 
     .status-badge {
       font-size: 11px;
@@ -130,90 +167,91 @@
       border: 1px solid rgba(239, 68, 68, 0.55);
     }
 
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      font-size: 11px;
-    }
-
-    .meta-item {
-      background: rgba(30, 41, 59, 0.72);
-      padding: 5px 7px;
-      border-radius: 7px;
-      border: 1px solid rgba(148, 163, 184, 0.14);
-    }
-
-    .meta-label { color: var(--muted); font-size: 10px; display: block; }
-    .meta-value { font-weight: 600; color: var(--text); }
-
-    .fault-box {
-      background: rgba(239, 68, 68, 0.16);
-      border: 1px solid rgba(239, 68, 68, 0.5);
+    /* Cartão da peça selecionada ou falha */
+    .detail-box {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.4);
       border-radius: 8px;
       padding: 7px 9px;
-      font-size: 12px;
+      font-size: 11.5px;
       display: none;
     }
 
-    .fault-box.visible { display: block; }
-    .fault-box strong { color: #fca5a5; display: block; margin-bottom: 2px; }
-    .fault-box p { color: #fecaca; line-height: 1.3; }
+    .detail-box.visible { display: block; }
+    .detail-box.is-fault {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.55);
+    }
 
-    .ar-controls {
+    .detail-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px;
-      border-top: 1px solid var(--border);
-      padding-top: 8px;
-      font-size: 11px;
-      color: var(--muted);
+      gap: 8px;
+      margin-bottom: 3px;
     }
 
-    .ctrl-group { display: flex; gap: 5px; flex-wrap: wrap; }
+    .detail-box strong { color: #e0f2fe; font-size: 12px; }
+    .detail-box.is-fault strong { color: #fca5a5; }
+    .detail-box p { color: #cbd5e1; line-height: 1.32; }
+    .detail-box.is-fault p { color: #fecaca; }
 
-    .ctrl-btn {
-      background: rgba(30, 41, 59, 0.92);
+    /* Abas de controle */
+    .dock-tabs {
+      display: flex;
+      gap: 5px;
+      border-top: 1px solid var(--border);
+      padding-top: 7px;
+    }
+
+    .dock-tab {
+      flex: 1;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 6px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .dock-tab.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .dock-panel { display: none; }
+    .dock-panel.active { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+    .part-chip {
+      background: rgba(30, 41, 59, 0.9);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 5px 9px;
+      padding: 5px 8px;
       border-radius: 7px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .ctrl-btn.pin-btn {
+    .part-chip.selected {
       border-color: #38bdf8;
       background: rgba(14, 165, 233, 0.35);
       color: #ffffff;
     }
 
-    .ctrl-btn.pin-btn.active {
-      border-color: #f59e0b;
-      background: rgba(245, 158, 11, 0.45);
-      color: #ffffff;
-    }
-
-    .ctrl-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .rot-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      align-items: center;
+    .part-chip.fault-part {
+      border-color: rgba(239, 68, 68, 0.65);
+      color: #fecaca;
     }
   </style>
 
   <script>
     /**
-     * Ambiente de estúdio procedural (PMREM) no A-Frame para reflexos metálicos realistas
-     * evitando que peças metálicas fiquem brancas ou lavadas.
+     * Ambiente de estúdio procedural (PMREM) no A-Frame para reflexos metálicos realistas.
      */
     AFRAME.registerComponent('studio-env', {
       init: function () {
@@ -263,64 +301,113 @@
     });
 
     /**
-     * Componente A-Frame que constrói o modelo 3D detalhado do catálogo KLIVIM
-     * e aplica destaque emissivo vermelho pulsante na peça específica com falha.
+     * Componente unificado que carrega o modelo (procedural ou GLB), prepara todas as peças
+     * para seleção/isolamento e anima o brilho emissivo da peça selecionada ou com falha.
      */
     AFRAME.registerComponent('klivim-product', {
       schema: { code: { type: 'string' } },
       init: function () {
-        this.faultyMaterials = [];
+        this.preparedMeshes = [];
         this.faultRing = null;
-        this.buildModel();
-      },
-      update: function (oldData) {
-        if (oldData.code && oldData.code !== this.data.code) {
-          this.el.removeObject3D('mesh');
-          this.faultyMaterials = [];
-          this.faultRing = null;
-          this.buildModel();
-        }
-      },
-      buildModel: function () {
-        const product = window.KLIVIM_PRODUCTS.getByCode(this.data.code);
-        if (!product) return;
+        this.product = window.KLIVIM_PRODUCTS.getByCode(this.data.code);
+        if (!this.product) return;
 
-        const group = window.KLIVIM_PRODUCTS.createMesh(THREE, product.modelType);
-
-        if (product.status === 'FALHA' && product.fault) {
-          const targetPart = product.fault.partName;
-          group.traverse(child => {
-            if (!child.isMesh || !child.material) return;
-            if (targetPart && (child.userData.partName === targetPart || child.name === targetPart)) {
-              child.material = child.material.clone();
-              child.material.emissive = new THREE.Color(0xdc2626);
-              child.material.emissiveIntensity = 0.7;
-              this.faultyMaterials.push(child.material);
+        if (this.product.glbUrl) {
+          this.el.setAttribute('gltf-model', `url(${this.product.glbUrl})`);
+          this.el.addEventListener('model-loaded', () => {
+            const root = this.el.getObject3D('mesh');
+            if (root) {
+              root.scale.setScalar(1.15);
+              this.prepareMeshes(root);
             }
           });
+        } else {
+          const group = window.KLIVIM_PRODUCTS.createMesh(THREE, this.product.modelType);
+          group.scale.multiplyScalar(1.35);
+          this.el.setObject3D('mesh', group);
+          this.prepareMeshes(group);
+        }
+      },
+      prepareMeshes: function (root) {
+        this.preparedMeshes = [];
+        const validPartIds = new Set((this.product.parts || []).map(p => p.id));
 
-          if (product.fault.position) {
-            const ring = new THREE.Mesh(
-              new THREE.RingGeometry(0.11, 0.145, 32),
-              new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
-            );
-            ring.rotation.x = Math.PI / 2;
-            ring.position.set(...product.fault.position);
-            group.add(ring);
-            this.faultRing = ring;
+        const resolvePartId = (obj) => {
+          let cur = obj;
+          while (cur && cur !== root.parent) {
+            if (cur.userData && cur.userData.partName && validPartIds.has(cur.userData.partName)) {
+              return cur.userData.partName;
+            }
+            if (cur.name && validPartIds.has(cur.name)) {
+              return cur.name;
+            }
+            cur = cur.parent;
           }
+          return (this.product.parts && this.product.parts[0]) ? this.product.parts[0].id : 'body';
+        };
+
+        root.traverse(child => {
+          if (!child.isMesh || !child.material) return;
+          child.material = child.material.clone();
+          child.userData.resolvedPartId = resolvePartId(child);
+          child.userData.baseEmissive = child.material.emissive ? child.material.emissive.clone() : new THREE.Color(0x000000);
+          child.userData.baseEmissiveIntensity = child.material.emissiveIntensity || 0;
+          this.preparedMeshes.push(child);
+        });
+
+        // Anel discreto sobre o ponto da falha
+        if (this.product.status === 'FALHA' && this.product.fault && this.product.fault.position) {
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.11, 0.145, 32),
+            new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.position.set(...this.product.fault.position);
+          ring.userData.isFaultRing = true;
+          root.add(ring);
+          this.faultRing = ring;
         }
 
-        group.scale.multiplyScalar(1.35);
-        this.el.setObject3D('mesh', group);
+        if (window.KLIVIM_AR_SYNC) window.KLIVIM_AR_SYNC();
+      },
+      applyPartState: function (selectedPartId, isolated) {
+        const faultPart = (this.product && this.product.fault) ? this.product.fault.partName : null;
+
+        this.preparedMeshes.forEach(mesh => {
+          const pid = mesh.userData.resolvedPartId;
+          const isSelected = selectedPartId && pid === selectedPartId;
+          const isFault = faultPart && pid === faultPart;
+
+          // Isolamento: oculta todas as peças exceto a selecionada
+          mesh.visible = !isolated || !selectedPartId || isSelected;
+
+          mesh.userData.highlightMode = isSelected ? (isFault ? 'fault-selected' : 'selected') : (isFault ? 'fault' : 'none');
+          if (mesh.userData.highlightMode === 'none') {
+            mesh.material.emissive.copy(mesh.userData.baseEmissive);
+            mesh.material.emissiveIntensity = mesh.userData.baseEmissiveIntensity;
+          }
+        });
+
+        if (this.faultRing) {
+          this.faultRing.visible = !isolated || !selectedPartId || selectedPartId === faultPart;
+        }
       },
       tick: function (time) {
         const t = time * 0.001;
-        if (this.faultyMaterials.length > 0) {
-          const glow = 0.35 + (Math.sin(t * 6) * 0.5 + 0.5) * 0.75;
-          this.faultyMaterials.forEach(mat => { mat.emissiveIntensity = glow; });
-        }
-        if (this.faultRing) {
+        const pulse = 0.35 + (Math.sin(t * 6) * 0.5 + 0.5) * 0.7;
+
+        this.preparedMeshes.forEach(mesh => {
+          const mode = mesh.userData.highlightMode;
+          if (mode === 'fault' || mode === 'fault-selected') {
+            mesh.material.emissive.setHex(0xdc2626);
+            mesh.material.emissiveIntensity = mode === 'fault-selected' ? pulse + 0.25 : pulse;
+          } else if (mode === 'selected') {
+            mesh.material.emissive.setHex(0x0ea5e9);
+            mesh.material.emissiveIntensity = 0.45 + (Math.sin(t * 5) * 0.5 + 0.5) * 0.45;
+          }
+        });
+
+        if (this.faultRing && this.faultRing.visible) {
           this.faultRing.scale.setScalar(1 + Math.sin(t * 5) * 0.2);
         }
       }
@@ -330,8 +417,8 @@
 <body>
   <div class="topbar">
     <div class="brand-pill">
-      <span class="brand-tag">KLIVIM AR.js 6DoF</span>
-      <span id="ar-status">Aponte a câmera para um Marcador (0 a 4)</span>
+      <span class="brand-tag">KLIVIM WebAR</span>
+      <span id="ar-status">Aponte para um Marcador (0 a 4)</span>
     </div>
     <div class="top-actions">
       <button class="ctrl-btn pin-btn" id="btn-pin" disabled>📌 Fixar na Tela</button>
@@ -342,85 +429,99 @@
 
   <aside class="info-card">
     <div class="info-header">
-      <span class="info-title" id="prod-name">Nenhum marcador detectado</span>
-      <span class="status-badge ok" id="prod-status">--</span>
-    </div>
-    <div class="meta-grid">
-      <div class="meta-item"><span class="meta-label">ID</span><span class="meta-value" id="prod-id">--</span></div>
-      <div class="meta-item"><span class="meta-label">Código</span><span class="meta-value" id="prod-code">--</span></div>
-      <div class="meta-item"><span class="meta-label">Tipo</span><span class="meta-value" id="prod-type">--</span></div>
-      <div class="meta-item"><span class="meta-label">Peso</span><span class="meta-value" id="prod-weight">--</span></div>
-    </div>
-    <div class="fault-box" id="fault-box">
-      <strong id="fault-title">Falha Detectada</strong>
-      <p id="fault-desc"></p>
-    </div>
-    <div class="ar-controls">
-      <div class="rot-grid">
-        <button class="ctrl-btn" id="btn-rot-y-left" title="Girar Esquerda (Eixo Y)">↺ Y</button>
-        <button class="ctrl-btn" id="btn-rot-y-right" title="Girar Direita (Eixo Y)">↻ Y</button>
-        <button class="ctrl-btn" id="btn-rot-x-up" title="Inclinar Cima (Eixo X)">↑ X</button>
-        <button class="ctrl-btn" id="btn-rot-x-down" title="Inclinar Baixo (Eixo X)">↓ X</button>
-        <button class="ctrl-btn" id="btn-rot-z-left" title="Tombar Esquerda (Eixo Z)">↶ Z</button>
-        <button class="ctrl-btn" id="btn-rot-z-right" title="Tombar Direita (Eixo Z)">↷ Z</button>
-        <button class="ctrl-btn" id="btn-zoom-out" title="Diminuir">−</button>
-        <button class="ctrl-btn" id="btn-zoom-in" title="Aumentar">+</button>
-        <button class="ctrl-btn" id="btn-reset" title="Resetar ângulo">⟲</button>
+      <div>
+        <div class="info-title" id="prod-name">Nenhum marcador detectado</div>
+        <div class="info-sub" id="prod-meta">ID: -- • Tipo: -- • Dimensões: --</div>
       </div>
+      <div class="header-right">
+        <button class="ctrl-btn fault-btn" id="btn-isolate-fault" style="display:none;">⚠️ Isolar Erro</button>
+        <span class="status-badge ok" id="prod-status">--</span>
+      </div>
+    </div>
+
+    <!-- Caixa de descrição da peça selecionada ou falha -->
+    <div class="detail-box" id="detail-box">
+      <div class="detail-top">
+        <strong id="detail-title">Peça Selecionada</strong>
+        <button class="ctrl-btn" id="btn-isolate-part" style="padding:3px 8px;font-size:11px;">👁️ Isolar Peça</button>
+      </div>
+      <p id="detail-desc"></p>
+    </div>
+
+    <!-- Abas de interação -->
+    <div class="dock-tabs">
+      <button class="dock-tab active" data-tab="rotate">🔄 Girar / Escala</button>
+      <button class="dock-tab" data-tab="move">✥ Mover Posição</button>
+      <button class="dock-tab" data-tab="parts">🧩 Peças (Clique)</button>
+    </div>
+
+    <!-- Aba 1: Rotação 3 eixos + Zoom + Escala Real 1:1 -->
+    <div class="dock-panel active" id="panel-rotate">
+      <button class="ctrl-btn" id="btn-rot-y-left">↺ Y</button>
+      <button class="ctrl-btn" id="btn-rot-y-right">↻ Y</button>
+      <button class="ctrl-btn" id="btn-rot-x-up">↑ X</button>
+      <button class="ctrl-btn" id="btn-rot-x-down">↓ X</button>
+      <button class="ctrl-btn" id="btn-rot-z-left">↶ Z</button>
+      <button class="ctrl-btn" id="btn-rot-z-right">↷ Z</button>
+      <button class="ctrl-btn" id="btn-zoom-out">−</button>
+      <button class="ctrl-btn" id="btn-zoom-in">+</button>
+      <button class="ctrl-btn real-btn" id="btn-real-scale" title="Alternar entre tamanho real (1:1) e tamanho padrão">1:1 Real</button>
+      <button class="ctrl-btn" id="btn-reset" title="Resetar posição, rotação e tamanho">⟲</button>
+    </div>
+
+    <!-- Aba 2: Mover em X, Y e Z (para posicionar no chão ou mesa) -->
+    <div class="dock-panel" id="panel-move">
+      <button class="ctrl-btn" id="btn-move-left">← Esq</button>
+      <button class="ctrl-btn" id="btn-move-right">→ Dir</button>
+      <button class="ctrl-btn" id="btn-move-up">↑ Subir</button>
+      <button class="ctrl-btn" id="btn-move-down">↓ Descer</button>
+      <button class="ctrl-btn" id="btn-move-closer">↙ Perto</button>
+      <button class="ctrl-btn" id="btn-move-farther">↗ Longe</button>
+      <button class="ctrl-btn" id="btn-move-reset">⟲ Centro</button>
+    </div>
+
+    <!-- Aba 3: Lista de peças clicáveis (todos os modelos) -->
+    <div class="dock-panel" id="panel-parts">
+      <span style="font-size:11px;color:var(--muted);">Aponte para um marcador ou toque diretamente na peça 3D.</span>
     </div>
   </aside>
 
-  <!-- Cena A-Frame + AR.js com iluminação de estúdio calibrada -->
+  <!-- Cena A-Frame + AR.js com suavização aprimorada -->
   <a-scene
+    id="ar-scene"
     studio-env
     embedded
     vr-mode-ui="enabled: false"
     renderer="logarithmicDepthBuffer: true; antialias: true; colorManagement: true;"
     arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix; matrixCodeType: 3x3;"
   >
-    <!-- Iluminação balanceada (evita estourar branco) -->
     <a-entity light="type: hemisphere; color: #cbd5e1; groundColor: #0f172a; intensity: 0.45"></a-entity>
     <a-entity light="type: directional; color: #f8fafc; intensity: 0.85" position="2.5 4 3"></a-entity>
     <a-entity light="type: directional; color: #38bdf8; intensity: 0.45" position="-3 2 -2.5"></a-entity>
 
-    <!-- Marcador 0: KL-101 — Motor Elétrico 256T (CAD GLB) -->
-    <a-marker type="barcode" value="0" data-code="KL-101" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
-      <a-entity class="ar-model-wrapper" position="0 0 0">
-        <a-entity gltf-model="url(models/motor_256t.glb)" position="0 0 0" scale="1.15 1.15 1.15"></a-entity>
-      </a-entity>
+    <a-marker type="barcode" value="0" data-code="KL-101" smooth="true" smoothCount="10" smoothTolerance="0.02" smoothThreshold="4">
+      <a-entity class="ar-model-wrapper"><a-entity class="product-entity" klivim-product="code: KL-101"></a-entity></a-entity>
     </a-marker>
 
-    <!-- Marcador 1: KL-102 — Motoredutor Industrial HGF (FALHA) -->
-    <a-marker type="barcode" value="1" data-code="KL-102" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
-      <a-entity class="ar-model-wrapper" position="0 0 0">
-        <a-entity klivim-product="code: KL-102"></a-entity>
-      </a-entity>
+    <a-marker type="barcode" value="1" data-code="KL-102" smooth="true" smoothCount="10" smoothTolerance="0.02" smoothThreshold="4">
+      <a-entity class="ar-model-wrapper"><a-entity class="product-entity" klivim-product="code: KL-102"></a-entity></a-entity>
     </a-marker>
 
-    <!-- Marcador 2: KL-103 — Eixo de Transmissão Usinado (FALHA) -->
-    <a-marker type="barcode" value="2" data-code="KL-103" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
-      <a-entity class="ar-model-wrapper" position="0 0 0">
-        <a-entity klivim-product="code: KL-103"></a-entity>
-      </a-entity>
+    <a-marker type="barcode" value="2" data-code="KL-103" smooth="true" smoothCount="10" smoothTolerance="0.02" smoothThreshold="4">
+      <a-entity class="ar-model-wrapper"><a-entity class="product-entity" klivim-product="code: KL-103"></a-entity></a-entity>
     </a-marker>
 
-    <!-- Marcador 3: KL-104 — Engrenagem Cilíndrica de Aço (OK) -->
-    <a-marker type="barcode" value="3" data-code="KL-104" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
-      <a-entity class="ar-model-wrapper" position="0 0 0">
-        <a-entity klivim-product="code: KL-104"></a-entity>
-      </a-entity>
+    <a-marker type="barcode" value="3" data-code="KL-104" smooth="true" smoothCount="10" smoothTolerance="0.02" smoothThreshold="4">
+      <a-entity class="ar-model-wrapper"><a-entity class="product-entity" klivim-product="code: KL-104"></a-entity></a-entity>
     </a-marker>
 
-    <!-- Marcador 4: KL-105 — Módulo Metálico Reforçado (FALHA) -->
-    <a-marker type="barcode" value="4" data-code="KL-105" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
-      <a-entity class="ar-model-wrapper" position="0 0 0">
-        <a-entity klivim-product="code: KL-105"></a-entity>
-      </a-entity>
+    <a-marker type="barcode" value="4" data-code="KL-105" smooth="true" smoothCount="10" smoothTolerance="0.02" smoothThreshold="4">
+      <a-entity class="ar-model-wrapper"><a-entity class="product-entity" klivim-product="code: KL-105"></a-entity></a-entity>
     </a-marker>
 
-    <!-- Câmera AR + container de inspeção livre (quando o usuário fixa o produto na tela) -->
+    <!-- Palco acoplado à câmera (usado na Persistência Inteligente e no modo Fixar na Tela) -->
     <a-entity camera>
-      <a-entity id="pinned-stage" position="0 -0.22 -2.25" visible="false"></a-entity>
+      <a-entity id="pinned-stage" position="0 -0.25 -2.4" visible="false"></a-entity>
     </a-entity>
   </a-scene>
 
@@ -428,224 +529,403 @@
     (function () {
       'use strict';
 
+      const sceneEl = document.getElementById('ar-scene');
       const statusEl = document.getElementById('ar-status');
       const prodName = document.getElementById('prod-name');
+      const prodMeta = document.getElementById('prod-meta');
       const prodStatus = document.getElementById('prod-status');
-      const prodId = document.getElementById('prod-id');
-      const prodCode = document.getElementById('prod-code');
-      const prodType = document.getElementById('prod-type');
-      const prodWeight = document.getElementById('prod-weight');
-      const faultBox = document.getElementById('fault-box');
-      const faultTitle = document.getElementById('fault-title');
-      const faultDesc = document.getElementById('fault-desc');
+      const detailBox = document.getElementById('detail-box');
+      const detailTitle = document.getElementById('detail-title');
+      const detailDesc = document.getElementById('detail-desc');
       const btnPin = document.getElementById('btn-pin');
+      const btnIsolatePart = document.getElementById('btn-isolate-part');
+      const btnIsolateFault = document.getElementById('btn-isolate-fault');
+      const btnRealScale = document.getElementById('btn-real-scale');
+      const panelParts = document.getElementById('panel-parts');
       const pinnedStage = document.getElementById('pinned-stage');
 
-      let activeWrapper = null;
+      let activeMarkerWrapper = null;
+      let activeMarkerEntity = null;
       let lastProduct = null;
-      let isPinned = false;
-      let rotX = 0;
-      let rotY = 0;
-      let rotZ = 0;
-      let currentScale = 1;
+      let manualPin = false;
+      let autoHeld = false;
+      let lostTimer = null;
 
-      function updateHUD(product, pinnedMode) {
-        if (!product) {
-          statusEl.textContent = 'Aponte a câmera para um Marcador (0 a 4)';
-          prodName.textContent = 'Nenhum marcador detectado';
-          prodStatus.textContent = '--';
-          prodStatus.className = 'status-badge ok';
-          prodId.textContent = '--';
-          prodCode.textContent = '--';
-          prodType.textContent = '--';
-          prodWeight.textContent = '--';
-          faultBox.classList.remove('visible');
-          btnPin.disabled = true;
-          return;
+      // Transformações do objeto ativo
+      let rotX = 0, rotY = 0, rotZ = 0;
+      let posX = 0, posY = 0, posZ = 0;
+      let currentScale = 1.0;
+      let isRealScale = false;
+
+      // Estado de seleção/isolamento de peças
+      let selectedPartId = null;
+      let isIsolated = false;
+
+      function isFloatingMode() {
+        return manualPin || autoHeld;
+      }
+
+      function getTargetWrapper() {
+        return isFloatingMode() ? pinnedStage : activeMarkerWrapper;
+      }
+
+      function getTargetProductEntity() {
+        if (isFloatingMode()) {
+          return pinnedStage.querySelector('.product-entity');
         }
+        return activeMarkerEntity;
+      }
 
-        statusEl.textContent = pinnedMode
-          ? `📌 ${product.code} fixado na tela — gire 360° livremente`
-          : `Marcador #${product.markerValue} ancorado em AR`;
-        prodName.textContent = product.name;
-        prodId.textContent = product.id;
-        prodCode.textContent = product.code;
-        prodType.textContent = product.type;
-        prodWeight.textContent = product.weightKg + ' kg';
+      function applyTransform() {
+        const target = getTargetWrapper();
+        if (!target) return;
+        target.object3D.rotation.set(rotX, rotY, rotZ);
+        target.object3D.scale.setScalar(currentScale);
+        if (isFloatingMode()) {
+          target.object3D.position.set(posX, -0.25 + posY, -2.4 + posZ);
+        } else {
+          target.object3D.position.set(posX, posY, posZ);
+        }
+      }
+
+      function syncPartHighlights() {
+        document.querySelectorAll('.product-entity').forEach(ent => {
+          const comp = ent.components && ent.components['klivim-product'];
+          if (!comp || !comp.product || !lastProduct) return;
+          if (comp.product.code === lastProduct.code) {
+            comp.applyPartState(selectedPartId, isIsolated);
+          }
+        });
+
+        // Atualiza destaque nos chips de peça
+        panelParts.querySelectorAll('.part-chip').forEach(chip => {
+          chip.classList.toggle('selected', chip.dataset.partId === selectedPartId);
+        });
+
+        btnIsolatePart.textContent = isIsolated ? '👁️ Mostrar Tudo' : '👁️ Isolar Peça';
+
+        const faultPart = lastProduct && lastProduct.fault ? lastProduct.fault.partName : null;
+        btnIsolateFault.classList.toggle('active', Boolean(isIsolated && faultPart && selectedPartId === faultPart));
+        btnIsolateFault.textContent = (isIsolated && faultPart && selectedPartId === faultPart)
+          ? '👁️ Mostrar Motor'
+          : '⚠️ Isolar Erro';
+      }
+
+      window.KLIVIM_AR_SYNC = syncPartHighlights;
+
+      function selectPart(partId, forceIsolate) {
+        if (!lastProduct) return;
+        const part = (lastProduct.parts || []).find(p => p.id === partId);
+        if (!part) return;
+
+        selectedPartId = part.id;
+        if (typeof forceIsolate === 'boolean') isIsolated = forceIsolate;
+
+        const isFaultPart = lastProduct.fault && lastProduct.fault.partName === part.id;
+        detailBox.classList.add('visible');
+        detailBox.classList.toggle('is-fault', Boolean(isFaultPart));
+        detailTitle.textContent = isFaultPart ? `⚠️ ${part.name} — ${lastProduct.fault.title}` : `🧩 ${part.name}`;
+        detailDesc.textContent = isFaultPart ? lastProduct.fault.description : part.description;
+
+        syncPartHighlights();
+      }
+
+      function renderPartsPanel(product) {
+        panelParts.innerHTML = '';
+        if (!product || !product.parts) return;
+
+        product.parts.forEach(part => {
+          const chip = document.createElement('button');
+          const isFault = product.fault && product.fault.partName === part.id;
+          chip.className = 'part-chip' + (isFault ? ' fault-part' : '');
+          chip.dataset.partId = part.id;
+          chip.textContent = isFault ? `⚠️ ${part.name}` : part.name;
+          chip.addEventListener('click', () => {
+            if (selectedPartId === part.id && !isIsolated) {
+              // segundo clique na mesma peça desmarca
+              selectedPartId = null;
+              detailBox.classList.remove('visible');
+              syncPartHighlights();
+            } else {
+              selectPart(part.id);
+            }
+          });
+          panelParts.appendChild(chip);
+        });
+      }
+
+      function updateHUD(product) {
+        if (!product) return;
+        prodName.textContent = `${product.code} — ${product.name}`;
+        prodMeta.textContent = `ID: ${product.id} • ${product.type} • ${product.weightKg} kg • Real: ${product.dimensions}`;
         btnPin.disabled = false;
+
+        if (manualPin) {
+          statusEl.textContent = `📌 ${product.code} fixado (mova e gire livremente)`;
+        } else if (autoHeld) {
+          statusEl.textContent = `🔄 ${product.code} mantido na tela (volte ao marcador para 6DoF)`;
+        } else {
+          statusEl.textContent = `🎯 Marcador #${product.markerValue} ancorado em AR`;
+        }
 
         if (product.status === 'FALHA' && product.fault) {
           prodStatus.textContent = 'FALHA';
           prodStatus.className = 'status-badge fault';
-          faultTitle.textContent = product.fault.title;
-          faultDesc.textContent = product.fault.description;
-          faultBox.classList.add('visible');
+          btnIsolateFault.style.display = 'inline-block';
+          if (!selectedPartId) {
+            detailBox.classList.add('visible', 'is-fault');
+            detailTitle.textContent = `⚠️ ${product.fault.title}`;
+            detailDesc.textContent = product.fault.description;
+          }
         } else {
           prodStatus.textContent = 'OK';
           prodStatus.className = 'status-badge ok';
-          faultBox.classList.remove('visible');
+          btnIsolateFault.style.display = 'none';
+          if (!selectedPartId) detailBox.classList.remove('visible');
         }
       }
 
-      function getTargetEntity() {
-        return isPinned ? pinnedStage : activeWrapper;
-      }
-
-      function applyTransform() {
-        const target = getTargetEntity();
-        if (!target) return;
-        target.object3D.rotation.set(rotX, rotY, rotZ);
-        target.object3D.scale.setScalar(currentScale);
-      }
-
-      function setPinned(pin) {
-        if (pin && !lastProduct) return;
-        isPinned = pin;
-
-        if (isPinned) {
+      function showFloatingStage(product) {
+        const existing = pinnedStage.querySelector('.product-entity');
+        const alreadyLoaded = existing && existing.dataset.code === product.code;
+        if (!alreadyLoaded) {
           pinnedStage.innerHTML = '';
           const child = document.createElement('a-entity');
-          if (lastProduct.glbUrl) {
-            child.setAttribute('gltf-model', `url(${lastProduct.glbUrl})`);
-            child.setAttribute('scale', '1.05 1.05 1.05');
-          } else {
-            child.setAttribute('klivim-product', `code: ${lastProduct.code}`);
-          }
+          child.className = 'product-entity';
+          child.dataset.code = product.code;
+          child.setAttribute('klivim-product', `code: ${product.code}`);
           pinnedStage.appendChild(child);
-          pinnedStage.setAttribute('visible', 'true');
-          rotX = 0.25;
-          rotY = 0.4;
-          rotZ = 0;
-          currentScale = 1;
-          applyTransform();
-
-          btnPin.textContent = '🎯 Voltar ao Marcador';
-          btnPin.classList.add('active');
-          updateHUD(lastProduct, true);
-        } else {
-          pinnedStage.setAttribute('visible', 'false');
-          pinnedStage.innerHTML = '';
-          btnPin.textContent = '📌 Fixar na Tela';
-          btnPin.classList.remove('active');
-          updateHUD(activeWrapper ? lastProduct : null, false);
         }
+        pinnedStage.setAttribute('visible', 'true');
+        applyTransform();
+        syncPartHighlights();
       }
 
-      btnPin.addEventListener('click', () => setPinned(!isPinned));
+      function hideFloatingStage() {
+        pinnedStage.setAttribute('visible', 'false');
+      }
 
+      function setManualPin(pin) {
+        if (pin && !lastProduct) return;
+        manualPin = pin;
+        autoHeld = false;
+        if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
+
+        if (manualPin) {
+          if (rotX === 0 && rotY === 0) { rotX = 0.25; rotY = 0.45; }
+          showFloatingStage(lastProduct);
+          btnPin.textContent = '🎯 Voltar ao Marcador';
+          btnPin.classList.add('active');
+        } else {
+          hideFloatingStage();
+          btnPin.textContent = '📌 Fixar na Tela';
+          btnPin.classList.remove('active');
+        }
+        updateHUD(lastProduct);
+      }
+
+      btnPin.addEventListener('click', () => setManualPin(!manualPin));
+
+      // Botão Isolar Peça selecionada
+      btnIsolatePart.addEventListener('click', () => {
+        if (!selectedPartId) return;
+        isIsolated = !isIsolated;
+        syncPartHighlights();
+      });
+
+      // Botão rápido Isolar Erro (vai direto na peça defeituosa e oculta o resto)
+      btnIsolateFault.addEventListener('click', () => {
+        if (!lastProduct || !lastProduct.fault) return;
+        const faultPart = lastProduct.fault.partName;
+        if (isIsolated && selectedPartId === faultPart) {
+          isIsolated = false;
+          syncPartHighlights();
+        } else {
+          selectPart(faultPart, true);
+        }
+      });
+
+      // Eventos dos marcadores AR.js + Persistência Inteligente (não some se sair 1mm!)
       document.querySelectorAll('a-marker').forEach(marker => {
         const code = marker.getAttribute('data-code');
         marker.addEventListener('markerFound', () => {
+          if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
           const product = window.KLIVIM_PRODUCTS.getByCode(code);
-          lastProduct = product;
-          activeWrapper = marker.querySelector('.ar-model-wrapper');
-          if (!isPinned) {
-            rotX = activeWrapper.object3D.rotation.x;
-            rotY = activeWrapper.object3D.rotation.y;
-            rotZ = activeWrapper.object3D.rotation.z;
-            currentScale = activeWrapper.object3D.scale.x;
-            updateHUD(product, false);
+          const switchedProduct = !lastProduct || lastProduct.code !== product.code;
+
+          activeMarkerWrapper = marker.querySelector('.ar-model-wrapper');
+          activeMarkerEntity = marker.querySelector('.product-entity');
+
+          if (!manualPin) {
+            autoHeld = false;
+            hideFloatingStage();
+            if (switchedProduct) {
+              lastProduct = product;
+              selectedPartId = null;
+              isIsolated = false;
+              isRealScale = false;
+              currentScale = 1.0;
+              rotX = 0; rotY = 0; rotZ = 0;
+              posX = 0; posY = 0; posZ = 0;
+              btnRealScale.classList.remove('active');
+              renderPartsPanel(product);
+            }
+            applyTransform();
+            updateHUD(lastProduct);
+            syncPartHighlights();
           }
         });
+
         marker.addEventListener('markerLost', () => {
-          if (activeWrapper === marker.querySelector('.ar-model-wrapper')) {
-            activeWrapper = null;
-            if (!isPinned) {
-              statusEl.textContent = 'Marcador fora de vista (toque em "Fixar na Tela" acima)';
+          if (activeMarkerWrapper === marker.querySelector('.ar-model-wrapper')) {
+            activeMarkerWrapper = null;
+            activeMarkerEntity = null;
+            if (!manualPin && lastProduct) {
+              // Aguarda 220ms; se o marcador não voltar, mantém a peça na tela automaticamente!
+              if (lostTimer) clearTimeout(lostTimer);
+              lostTimer = setTimeout(() => {
+                if (!activeMarkerWrapper && !manualPin && lastProduct) {
+                  autoHeld = true;
+                  showFloatingStage(lastProduct);
+                  updateHUD(lastProduct);
+                }
+              }, 220);
             }
           }
         });
       });
 
-      // Botões dedicados de rotação nos 3 eixos (X, Y, Z), Zoom e Reset
-      const STEP = Math.PI / 6; // 30 graus por clique
-      document.getElementById('btn-rot-y-left').addEventListener('click', () => { rotY -= STEP; applyTransform(); });
-      document.getElementById('btn-rot-y-right').addEventListener('click', () => { rotY += STEP; applyTransform(); });
-      document.getElementById('btn-rot-x-up').addEventListener('click', () => { rotX -= STEP; applyTransform(); });
-      document.getElementById('btn-rot-x-down').addEventListener('click', () => { rotX += STEP; applyTransform(); });
-      document.getElementById('btn-rot-z-left').addEventListener('click', () => { rotZ += STEP; applyTransform(); });
-      document.getElementById('btn-rot-z-right').addEventListener('click', () => { rotZ -= STEP; applyTransform(); });
+      // Navegação entre abas do painel inferior
+      document.querySelectorAll('.dock-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.dock-tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.dock-panel').forEach(p => p.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+        });
+      });
+
+      // Controles de Rotação (3 eixos), Zoom e Escala Real 1:1
+      const ROT_STEP = Math.PI / 6;
+      const MOVE_STEP = 0.22;
+
+      document.getElementById('btn-rot-y-left').addEventListener('click', () => { rotY -= ROT_STEP; applyTransform(); });
+      document.getElementById('btn-rot-y-right').addEventListener('click', () => { rotY += ROT_STEP; applyTransform(); });
+      document.getElementById('btn-rot-x-up').addEventListener('click', () => { rotX -= ROT_STEP; applyTransform(); });
+      document.getElementById('btn-rot-x-down').addEventListener('click', () => { rotX += ROT_STEP; applyTransform(); });
+      document.getElementById('btn-rot-z-left').addEventListener('click', () => { rotZ += ROT_STEP; applyTransform(); });
+      document.getElementById('btn-rot-z-right').addEventListener('click', () => { rotZ -= ROT_STEP; applyTransform(); });
+
       document.getElementById('btn-zoom-in').addEventListener('click', () => {
-        currentScale = Math.min(2.6, currentScale + 0.2);
+        isRealScale = false;
+        btnRealScale.classList.remove('active');
+        currentScale = Math.min(5.5, currentScale + 0.25);
         applyTransform();
       });
       document.getElementById('btn-zoom-out').addEventListener('click', () => {
-        currentScale = Math.max(0.4, currentScale - 0.2);
+        isRealScale = false;
+        btnRealScale.classList.remove('active');
+        currentScale = Math.max(0.3, currentScale - 0.25);
         applyTransform();
       });
+
+      // Botão 1:1 Real / Redefinir Tamanho Proporcional
+      btnRealScale.addEventListener('click', () => {
+        if (!lastProduct) return;
+        isRealScale = !isRealScale;
+        currentScale = isRealScale ? (lastProduct.realScale || 3.0) : 1.0;
+        btnRealScale.classList.toggle('active', isRealScale);
+        applyTransform();
+      });
+
       document.getElementById('btn-reset').addEventListener('click', () => {
-        rotX = isPinned ? 0.25 : 0;
-        rotY = isPinned ? 0.4 : 0;
+        rotX = isFloatingMode() ? 0.25 : 0;
+        rotY = isFloatingMode() ? 0.45 : 0;
         rotZ = 0;
-        currentScale = 1;
+        posX = 0; posY = 0; posZ = 0;
+        currentScale = 1.0;
+        isRealScale = false;
+        btnRealScale.classList.remove('active');
         applyTransform();
       });
 
-      // Rotação livre em TODOS os eixos (X e Y) por toque ou mouse + pinça para zoom
-      let dragging = false;
-      let lastX = 0;
-      let lastY = 0;
-      let pinchStartDist = null;
-      let pinchStartScale = 1;
+      // Controles de Movimento Livre (X, Y, Z) para posicionar no chão/mesa
+      document.getElementById('btn-move-left').addEventListener('click', () => { posX -= MOVE_STEP; applyTransform(); });
+      document.getElementById('btn-move-right').addEventListener('click', () => { posX += MOVE_STEP; applyTransform(); });
+      document.getElementById('btn-move-up').addEventListener('click', () => { posY += MOVE_STEP; applyTransform(); });
+      document.getElementById('btn-move-down').addEventListener('click', () => { posY -= MOVE_STEP; applyTransform(); });
+      document.getElementById('btn-move-closer').addEventListener('click', () => { posZ += MOVE_STEP; applyTransform(); });
+      document.getElementById('btn-move-farther').addEventListener('click', () => { posZ -= MOVE_STEP; applyTransform(); });
+      document.getElementById('btn-move-reset').addEventListener('click', () => { posX = 0; posY = 0; posZ = 0; applyTransform(); });
 
-      function isUIElement(target) {
-        return target && target.closest('.topbar, .info-card');
+      // Seleção direta tocando/clicando na peça 3D (Raycaster) + Arraste para girar
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downX = 0, downY = 0, lastX = 0, lastY = 0, dragging = false, moved = false;
+
+      function isUI(el) {
+        return el && el.closest('.topbar, .info-card');
       }
 
-      window.addEventListener('touchstart', e => {
-        if (isUIElement(e.target)) return;
-        if (e.touches.length === 1) {
-          dragging = true;
-          lastX = e.touches[0].clientX;
-          lastY = e.touches[0].clientY;
-        } else if (e.touches.length === 2) {
-          dragging = false;
-          const dx = e.touches[0].clientX - e.touches[1].clientX;
-          const dy = e.touches[0].clientY - e.touches[1].clientY;
-          pinchStartDist = Math.hypot(dx, dy);
-          pinchStartScale = currentScale;
+      function tryPickPart(clientX, clientY) {
+        const prodEnt = getTargetProductEntity();
+        if (!prodEnt || !sceneEl.camera) return;
+        const root = prodEnt.getObject3D('mesh');
+        if (!root) return;
+
+        pointer.x = (clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, sceneEl.camera);
+
+        const hits = raycaster.intersectObject(root, true).filter(h => h.object.visible && !h.object.userData.isFaultRing);
+        if (hits.length > 0 && hits[0].object.userData.resolvedPartId) {
+          selectPart(hits[0].object.userData.resolvedPartId);
         }
-      }, { passive: true });
+      }
 
-      window.addEventListener('touchmove', e => {
-        if (dragging && e.touches.length === 1) {
-          const dx = e.touches[0].clientX - lastX;
-          const dy = e.touches[0].clientY - lastY;
-          lastX = e.touches[0].clientX;
-          lastY = e.touches[0].clientY;
-          rotY += dx * 0.012;
-          rotX += dy * 0.012;
-          applyTransform();
-        } else if (e.touches.length === 2 && pinchStartDist) {
-          const dx = e.touches[0].clientX - e.touches[1].clientX;
-          const dy = e.touches[0].clientY - e.touches[1].clientY;
-          const dist = Math.hypot(dx, dy);
-          currentScale = Math.max(0.4, Math.min(2.6, pinchStartScale * (dist / pinchStartDist)));
-          applyTransform();
-        }
-      }, { passive: true });
-
-      window.addEventListener('touchend', () => {
-        dragging = false;
-        pinchStartDist = null;
-      });
-
-      // Suporte a arraste com mouse no PC também
-      window.addEventListener('mousedown', e => {
-        if (isUIElement(e.target)) return;
+      document.addEventListener('touchstart', e => {
+        if (isUI(e.target) || e.touches.length !== 1) return;
         dragging = true;
-        lastX = e.clientX;
-        lastY = e.clientY;
+        moved = false;
+        downX = lastX = e.touches[0].clientX;
+        downY = lastY = e.touches[0].clientY;
+      }, { passive: true, capture: true });
+
+      document.addEventListener('touchmove', e => {
+        if (!dragging || e.touches.length !== 1) return;
+        const x = e.touches[0].clientX;
+        const y = e.touches[0].clientY;
+        if (Math.hypot(x - downX, y - downY) > 8) moved = true;
+        rotY += (x - lastX) * 0.012;
+        rotX += (y - lastY) * 0.012;
+        lastX = x; lastY = y;
+        applyTransform();
+      }, { passive: true, capture: true });
+
+      document.addEventListener('touchend', e => {
+        if (dragging && !moved && e.changedTouches.length === 1) {
+          tryPickPart(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        }
+        dragging = false;
+      }, { passive: true, capture: true });
+
+      document.addEventListener('mousedown', e => {
+        if (isUI(e.target)) return;
+        dragging = true; moved = false;
+        downX = lastX = e.clientX; downY = lastY = e.clientY;
       });
-      window.addEventListener('mousemove', e => {
+      document.addEventListener('mousemove', e => {
         if (!dragging) return;
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true;
         rotY += (e.clientX - lastX) * 0.01;
         rotX += (e.clientY - lastY) * 0.01;
-        lastX = e.clientX;
-        lastY = e.clientY;
+        lastX = e.clientX; lastY = e.clientY;
         applyTransform();
       });
-      window.addEventListener('mouseup', () => { dragging = false; });
+      document.addEventListener('mouseup', e => {
+        if (dragging && !moved) tryPickPart(e.clientX, e.clientY);
+        dragging = false;
+      });
     })();
   </script>
 </body>
