@@ -100,14 +100,40 @@
     return meshOrGroup;
   }
 
-  function createMotorMesh(THREE, bodyColor, accentColor, scale) {
+  function createWegPlateTexture(THREE, plateLabel) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#0b192c';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, 248, 120);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 42px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('WEG', 128, 56);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText(plateLabel, 128, 96);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function createMotorMesh(THREE, bodyColor, accentColor, scale, plateLabel) {
     const group = new THREE.Group();
 
-    const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.34, metalness: 0.62 });
+    const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.32, metalness: 0.58 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.72 });
     const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.16, metalness: 0.95 });
     const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.36, metalness: 0.55 });
-    const plateMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.85 });
+    const plateMat = new THREE.MeshStandardMaterial({
+      map: createWegPlateTexture(THREE, plateLabel || 'W22 • 30 KG'),
+      roughness: 0.35,
+      metalness: 0.65
+    });
 
     // Carcaça cilíndrica principal
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.56, 32), bodyMat);
@@ -155,10 +181,14 @@
 
     group.add(tagPart(rearGroup, 'rear_bearing_cover'));
 
-    // Caixa de ligação superior + prensa-cabo
+    // Caixa de ligação superior + tampa + prensa-cabo
     const terminalBox = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.18), accentMat);
     terminalBox.position.set(0.03, 0.54, 0);
     group.add(terminalBox);
+
+    const terminalLid = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.025, 0.20), darkMat);
+    terminalLid.position.set(0.03, 0.61, 0);
+    group.add(terminalLid);
 
     const gland = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.07, 14), darkMat);
     gland.rotation.x = Math.PI / 2;
@@ -170,9 +200,9 @@
     eyebolt.position.set(-0.14, 0.55, 0);
     group.add(eyebolt);
 
-    // Plaqueta de identificação lateral
-    const nameplate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.01), plateMat);
-    nameplate.position.set(0.02, 0.30, 0.255);
+    // Plaqueta oficial de identificação lateral (WEG)
+    const nameplate = new THREE.Mesh(new THREE.PlaneGeometry(0.20, 0.10), plateMat);
+    nameplate.position.set(0.02, 0.30, 0.268);
     group.add(nameplate);
 
     // Eixo torneado + chaveta
@@ -364,9 +394,9 @@
   function createProductMesh(THREE, modelType) {
     switch (modelType) {
       case 'motor_w22':
-        return createMotorMesh(THREE, 0x0284c7, 0x0369a1, 0.95);
+        return createMotorMesh(THREE, 0x0e74bc, 0x0a4a7a, 0.95, 'W22 • 30 KG');
       case 'motor_hgf':
-        return createMotorMesh(THREE, 0x0f766e, 0x115e59, 1.08);
+        return createMotorMesh(THREE, 0x0b5aa6, 0x093b70, 1.08, 'HGF • 50 KG');
       case 'shaft':
         return createShaftMesh(THREE);
       case 'gear':
@@ -374,7 +404,7 @@
       case 'heavy_module':
         return createHeavyModuleMesh(THREE);
       default:
-        return createMotorMesh(THREE, 0x0284c7, 0x0369a1, 1.0);
+        return createMotorMesh(THREE, 0x0e74bc, 0x0a4a7a, 1.0, 'W22 • 30 KG');
     }
   }
 
