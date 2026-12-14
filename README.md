@@ -33,15 +33,14 @@ Monitorar os acontecimentos em chão de fábrica para evitar gargalos por meio d
 
 =======
 ## 👥 Divisão de tarefas
+### Kevin Hammarstron
+Fornecimento dos materiais e arquivos originais: Disponibilização dos arquivos e recursos utilizados como referência e base para o desenvolvimento do projeto.
+
 ### Vinicius Rodrigues
 Adaptação e implementação do Front-end de acordo com os requisitos do projeto: Reestruturação e modernização do Front-end, incluindo redesign da interface, organização dos controles em abas, melhorias de responsividade e aprimoramento dos efeitos visuais da simulação 3D.
 
-### Lais Berndt
-Documentação do projeto e desenvolvimento do arquivo README.md: Elaboração, organização e estruturação de toda a documentação técnica do projeto.
-
-### Kevin Hammarstron
-Disponibilização e fornecimento dos materiais e arquivos originais utilizados como base para o projeto:
-
 ### Mateus Cavalheiro
 Adaptação e implementação do Back-end às necessidades do projeto:
->>>>>>> b28c70d3cedc1ecd8866e8c119ed92e1d62df454
+
+### Lais Berndt
+Documentação do projeto e desenvolvimento do arquivo README.md: Elaboração, organização e estruturação de toda a documentação técnica do projeto.
