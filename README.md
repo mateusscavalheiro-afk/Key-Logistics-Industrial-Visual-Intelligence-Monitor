@@ -41,4 +41,4 @@ Monitorar os acontecimentos em chão de fábrica para evitar gargalos por meio d
 - **Lais Christiny Berndt:** Documentação e elaboração do `README.md`.
 - **Mateus dos Santos Cavalheiro:** Catálogo estático e segmentação de peças (`products-data.js`), conversão CAD multi-peça (`models/motor_256t.glb`), módulo WebAR espacial (`ar.html`) e cartela de marcadores (`markers.html`).
 - **Kevin Veriato Hammarstron:** Fornecimento do código base da simulação 3D. 
-- **Vinicius Goedert Rodrigues:** Adequação do front-end, identidade visual e navegação por abas (`index.html`).
+- **Vinicius Goedert Rodrigues:** Adequação do front-end, identidade visual e navegação por abas (`index.html`)..
