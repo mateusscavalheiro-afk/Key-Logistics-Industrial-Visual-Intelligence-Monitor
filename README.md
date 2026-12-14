@@ -31,10 +31,17 @@ Monitorar os acontecimentos em chão de fábrica para evitar gargalos por meio d
 | `KL-104` | `PRD-0104` | Engrenagem Cilíndrica de Aço | Engrenagem | `OK` |
 | `KL-105` | `PRD-0105` | Módulo Metálico Reforçado | Carga Industrial | `FALHA` (Deformação na base de apoio) |
 
----
+=======
+## 👥 Divisão de tarefas
+### Vinicius Rodrigues
+Adaptação e implementação do Front-end de acordo com os requisitos do projeto: Reestruturação e modernização do Front-end, incluindo redesign da interface, organização dos controles em abas, melhorias de responsividade e aprimoramento dos efeitos visuais da simulação 3D.
 
-## Divisão de Tarefas (Grupo 5)
-- **Lais Christiny Berndt:** Documentação e elaboração do `README.md`.
-- **Mateus dos Santos Cavalheiro:** Adaptação do back-end/catálogo estático (`products-data.js`) e integração do módulo WebAR (`ar.html`).
-- **Kevin Veriato Hammarstron:** Fornecimento do código base da simulação 3D.
-- **Vinicius Goedert Rodrigues:** Adequação do front-end, identidade visual e navegação por abas (`index.html`).
+### Lais Berndt
+Documentação do projeto e desenvolvimento do arquivo README.md: Elaboração, organização e estruturação de toda a documentação técnica do projeto.
+
+### Kevin Hammarstron
+Disponibilização e fornecimento dos materiais e arquivos originais utilizados como base para o projeto:
+
+### Mateus Cavalheiro
+Adaptação e implementação do Back-end às necessidades do projeto:
+>>>>>>> b28c70d3cedc1ecd8866e8c119ed92e1d62df454
