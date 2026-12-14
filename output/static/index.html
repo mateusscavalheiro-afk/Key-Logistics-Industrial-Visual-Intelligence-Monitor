@@ -1,0 +1,4425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gêmeo Digital 3D — Simulação de Processo Produtivo Industrial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #070b12;
+      --panel-bg: rgba(11, 18, 30, 0.78);
+      --panel-bg-strong: rgba(11, 18, 30, 0.90);
+      --panel-border: rgba(148, 163, 184, 0.18);
+      --panel-border-hi: rgba(56, 189, 248, 0.45);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-blue: #3b82f6;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --shadow-hud: 0 12px 36px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --hud-scale: 1;
+      --sidebar-w: 322px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle industrial vignette */
+    .viewport-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(circle at 55% 48%, transparent 55%, rgba(4, 7, 13, 0.62) 100%);
+    }
+
+    /* Red alarm edge pulse during breakdown */
+    .alarm-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      box-shadow: inset 0 0 120px rgba(239, 68, 68, 0.55);
+      transition: opacity 0.3s ease;
+    }
+
+    .alarm-vignette.active {
+      animation: alarmEdgePulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes alarmEdgePulse {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 0.85; }
+    }
+
+    /* Glassmorphism HUD surface */
+    .hud-glass {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      box-shadow: var(--shadow-hud);
+    }
+
+    /* ==================== TOP BANNER & KPI BAR ==================== */
+    .top-stack {
+      position: fixed;
+      top: 10px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-banner {
+      position: relative;
+      z-index: 60;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(8, 13, 23, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      letter-spacing: 0.03em;
+    }
+
+    .banner-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 10px var(--accent-cyan);
+      flex-shrink: 0;
+    }
+
+    .banner-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .banner-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .system-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .system-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .system-pill.ok {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .system-pill.ok .dot { background: #10b981; box-shadow: 0 0 8px #10b981; }
+
+    .system-pill.warn {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+    .system-pill.warn .dot { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; animation: blinkFast 0.9s infinite; }
+
+    .system-pill.crit {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.65);
+    }
+    .system-pill.crit .dot { background: #ef4444; box-shadow: 0 0 10px #ef4444; animation: blinkFast 0.45s infinite; }
+
+    @keyframes blinkFast {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* Top KPI Strip */
+    .top-kpis {
+      position: relative;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 230px 1.25fr 1.35fr;
+      gap: 10px;
+      pointer-events: auto;
+      margin-left: calc(var(--sidebar-w) * var(--hud-scale) + 12px);
+      width: calc((100% - (var(--sidebar-w) * var(--hud-scale) + 12px)) / var(--hud-scale));
+      transform-origin: top left;
+      transform: scale(var(--hud-scale));
+      transition: opacity 0.22s ease;
+    }
+
+    .kpi-card {
+      padding: 10px 14px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-big {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .status-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .status-badge.ok { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .status-badge.warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .status-badge.crit { background: rgba(239, 68, 68, 0.24); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.6); }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.18s linear, background-color 0.25s ease;
+    }
+
+    .progress-fill.cyan { background: linear-gradient(90deg, #0284c7, #38bdf8); box-shadow: 0 0 10px rgba(56, 189, 248, 0.45); }
+    .progress-fill.ok { background: linear-gradient(90deg, #059669, #34d399); box-shadow: 0 0 10px rgba(16, 185, 129, 0.45); }
+    .progress-fill.warn { background: linear-gradient(90deg, #d97706, #fbbf24); box-shadow: 0 0 10px rgba(245, 158, 11, 0.5); }
+    .progress-fill.crit { background: linear-gradient(90deg, #b91c1c, #ef4444); box-shadow: 0 0 12px rgba(239, 68, 68, 0.65); }
+
+    /* ==================== LEFT SIDEBAR HUD ==================== */
+    .sidebar {
+      position: fixed;
+      top: 52px;
+      left: 14px;
+      width: var(--sidebar-w);
+      height: calc((100vh - 66px) / var(--hud-scale));
+      z-index: 25;
+      border-radius: var(--radius-lg);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+      transform-origin: top left;
+      transform: scale(var(--hud-scale));
+      transition: opacity 0.22s ease;
+    }
+
+    .sidebar::-webkit-scrollbar { width: 5px; }
+    .sidebar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--accent-cyan);
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .section-title span.step-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    /* Equipment & Load Choice Cards */
+    .option-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.62);
+      border: 1.5px solid rgba(148, 163, 184, 0.16);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: left;
+      color: var(--text-primary);
+      font-family: inherit;
+    }
+
+    .option-card:hover {
+      background: rgba(30, 41, 59, 0.78);
+      border-color: rgba(148, 163, 184, 0.36);
+      transform: translateY(-1px);
+    }
+
+    .option-card.active {
+      background: rgba(14, 116, 144, 0.2);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.28), 0 6px 18px rgba(14, 165, 233, 0.14);
+    }
+
+    .option-card.active.heavy-theme {
+      background: rgba(217, 119, 6, 0.16);
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.3), 0 6px 18px rgba(245, 158, 11, 0.14);
+    }
+
+    .option-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .option-name {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .swatch.light-eq { background: #60a5fa; box-shadow: 0 0 6px rgba(96, 165, 250, 0.7); }
+    .swatch.heavy-eq { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.7); }
+
+    .option-price {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .option-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .option-meta strong {
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+    }
+
+    /* Load grid (2x2 for 4 weight tiers) */
+    .load-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .load-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 6px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.62);
+      border: 1.5px solid rgba(148, 163, 184, 0.16);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .load-btn:hover {
+      background: rgba(30, 41, 59, 0.82);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .load-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.15);
+    }
+
+    .load-icon {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .load-kg {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .load-desc {
+      font-size: 9.5px;
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    /* Belt speed selector (3-col physical RPM/m/s presets) */
+    .belt-speed-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .belt-speed-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 4px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.65);
+      border: 1.5px solid rgba(148, 163, 184, 0.18);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+
+    .belt-speed-btn:hover {
+      background: rgba(30, 41, 59, 0.85);
+      border-color: rgba(148, 163, 184, 0.42);
+    }
+
+    .belt-speed-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.16);
+    }
+
+    .belt-speed-btn.active.turbo-theme {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: #f59e0b;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
+    }
+
+    .belt-speed-btn.active.eco-theme {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: #10b981;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.16);
+    }
+
+    .bs-val {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .bs-sub {
+      font-size: 9px;
+      color: var(--text-secondary);
+      line-height: 1.1;
+    }
+
+    /* Simulation Time Controls */
+    .time-row {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr 1.1fr;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 8px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(30, 41, 59, 0.92);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .ctrl-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent-cyan);
+      color: #e0f2fe;
+    }
+
+    .ctrl-btn.fast-forward {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 55%, #4f46e5 100%);
+      border: 1px solid rgba(125, 211, 252, 0.55);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    .ctrl-btn.fast-forward:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.5);
+    }
+
+    .ctrl-btn.fast-forward.running {
+      background: linear-gradient(135deg, #d97706 0%, #ea580c 100%);
+      border-color: rgba(253, 224, 71, 0.6);
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.4);
+    }
+
+    .ctrl-btn.until-error {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: linear-gradient(135deg, #b91c1c 0%, #dc2626 55%, #ea580c 100%);
+      border: 1px solid rgba(252, 165, 165, 0.55);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.32);
+    }
+
+    .ctrl-btn.until-error:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(220, 38, 38, 0.48);
+    }
+
+    .ctrl-btn.until-error.running {
+      background: linear-gradient(135deg, #dc2626 0%, #f59e0b 100%);
+      border-color: rgba(253, 224, 71, 0.75);
+      animation: blinkFast 0.8s infinite;
+    }
+
+    .ctrl-btn.reset-btn {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.5);
+      color: #cbd5e1;
+      font-size: 11.5px;
+    }
+
+    .ctrl-btn.reset-btn:hover {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+
+    /* Camera Presets */
+    .cam-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .cam-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .cam-btn:hover {
+      background: rgba(30, 41, 59, 0.85);
+      color: #ffffff;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .cam-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-cyan);
+      color: #e0f2fe;
+    }
+
+    .cam-key {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.85);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .orbit-hint {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    /* ==================== CRITICAL FAILURE ALERT ==================== */
+    .failure-alert {
+      position: fixed;
+      top: calc(50px + 96px * var(--hud-scale));
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      margin-left: calc(var(--sidebar-w) * var(--hud-scale) / 2);
+      z-index: 30;
+      width: min(640px, calc(100vw - var(--sidebar-w) * var(--hud-scale) - 56px));
+      padding: 14px 18px;
+      border-radius: var(--radius-lg);
+      background: rgba(48, 10, 14, 0.92);
+      border: 1.5px solid rgba(239, 68, 68, 0.8);
+      box-shadow: 0 14px 44px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .failure-alert.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .failure-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      animation: blinkFast 0.75s infinite;
+    }
+
+    .failure-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .failure-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fecaca;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .failure-desc {
+      margin-top: 3px;
+      font-size: 12px;
+      color: #fca5a5;
+      line-height: 1.38;
+    }
+
+    .failure-desc strong {
+      color: #ffffff;
+      font-family: var(--font-mono);
+    }
+
+    .failure-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .failure-cta {
+      padding: 7px 11px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .failure-cta.upgrade {
+      background: #f59e0b;
+      color: #0f172a;
+    }
+    .failure-cta.upgrade:hover { filter: brightness(1.1); }
+
+    .failure-cta.cam {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fee2e2;
+      border: 1px solid rgba(252, 165, 165, 0.35);
+    }
+    .failure-cta.cam:hover { background: rgba(255, 255, 255, 0.2); }
+
+    /* ==================== BOTTOM TELEMETRY DOCK ==================== */
+    .bottom-dock {
+      position: fixed;
+      bottom: 14px;
+      left: calc(14px + var(--sidebar-w) * var(--hud-scale) + 12px);
+      width: calc((100vw - 28px - var(--sidebar-w) * var(--hud-scale) - 12px) / var(--hud-scale));
+      z-index: 20;
+      display: grid;
+      grid-template-columns: 0.95fr 0.95fr 2.15fr;
+      gap: 10px;
+      transform-origin: bottom left;
+      transform: scale(var(--hud-scale));
+      transition: opacity 0.22s ease;
+    }
+
+    .dock-card {
+      padding: 10px 14px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .dock-card.bottleneck-alert {
+      border-color: rgba(239, 68, 68, 0.65);
+      background: rgba(45, 12, 18, 0.84);
+    }
+
+    .dock-big {
+      font-family: var(--font-mono);
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1.05;
+    }
+
+    .dock-big.green { color: #34d399; }
+    .dock-big.red { color: #f87171; }
+    .dock-big.amber { color: #fbbf24; }
+    .dock-big.muted { color: #cbd5e1; }
+
+    .finance-layout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .finance-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: 12px;
+      align-items: center;
+    }
+
+    .fin-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .fin-item-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .fin-item-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .fin-item-val.pos { color: #34d399; }
+    .fin-item-val.neg { color: #f87171; }
+
+    .fin-net-box {
+      padding-left: 14px;
+      border-left: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    /* 3D Floating World Labels */
+    .world-labels {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .world-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(9, 15, 26, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      backdrop-filter: blur(6px);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .world-tag.danger {
+      background: rgba(127, 29, 29, 0.88);
+      border-color: #f87171;
+      color: #fef2f2;
+      animation: blinkFast 0.7s infinite;
+    }
+
+    /* ==================== LAYOUT SIZE ICON & POPOVER ==================== */
+    .layout-tool-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .icon-tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .icon-tool-btn:hover,
+    .icon-tool-btn.open {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    .icon-tool-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: var(--accent-cyan);
+      flex-shrink: 0;
+    }
+
+    .layout-popover {
+      position: fixed;
+      top: 52px;
+      right: 16px;
+      width: 248px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(10, 17, 29, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(16px);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 999;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+    }
+
+    .layout-popover.open {
+      display: flex;
+    }
+
+    .pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-cyan);
+    }
+
+    .pop-scale-val {
+      font-family: var(--font-mono);
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.15);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .pop-presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .pop-preset-btn {
+      padding: 6px 4px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-family: inherit;
+    }
+
+    .pop-preset-btn:hover {
+      background: rgba(30, 41, 59, 0.9);
+      color: #ffffff;
+    }
+
+    .pop-preset-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent-cyan);
+      color: #e0f2fe;
+    }
+
+    .pop-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .pop-slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
+    .pop-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    body.hud-hidden .sidebar,
+    body.hud-hidden .top-kpis,
+    body.hud-hidden .bottom-dock {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.hud-hidden .failure-alert {
+      margin-left: 0;
+      top: 56px;
+    }
+
+    /* ==================== SKETCHFAB WEG CAD MODAL ==================== */
+    .weg-cad-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .weg-inspect-btn {
+      width: 100%;
+      padding: 6px 6px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, rgba(11, 91, 168, 0.35), rgba(2, 132, 199, 0.22));
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #bae6fd;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .weg-inspect-btn:hover {
+      background: linear-gradient(135deg, rgba(11, 91, 168, 0.58), rgba(2, 132, 199, 0.42));
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.25);
+    }
+
+    .cad-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(4, 8, 16, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .cad-modal-backdrop.open {
+      display: flex;
+    }
+
+    .cad-modal {
+      width: min(860px, 94vw);
+      border-radius: 16px;
+      background: rgba(10, 17, 29, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cad-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .cad-modal-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #f1f5f9;
+      letter-spacing: 0.02em;
+    }
+
+    .cad-modal-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.18);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .cad-modal-close {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .cad-modal-close:hover {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+    }
+
+    .cad-modal-body {
+      padding: 12px 16px 14px;
+    }
+
+    .sketchfab-embed-wrapper iframe {
+      width: 100%;
+      height: min(500px, 64vh);
+      border-radius: 10px;
+      background: #0b1120;
+      display: block;
+    }
+
+    .sketchfab-embed-wrapper p {
+      font-size: 12px;
+      font-weight: normal;
+      margin: 8px 2px 0;
+      color: #94a3b8;
+    }
+
+    .sketchfab-embed-wrapper a {
+      font-weight: 700;
+      color: #38bdf8;
+      text-decoration: none;
+    }
+
+    .sketchfab-embed-wrapper a:hover {
+      text-decoration: underline;
+    }
+
+    /* Responsive adjustments for smaller laptop screens */
+    @media (max-width: 1180px) {
+      :root { --sidebar-w: 286px; }
+      .top-kpis { grid-template-columns: 185px 1fr 1.15fr; }
+      .bottom-dock { grid-template-columns: 0.85fr 0.85fr 2fr; }
+      .kpi-big, .dock-big { font-size: 20px; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+  <div class="viewport-vignette"></div>
+  <div class="alarm-vignette" id="alarm-vignette"></div>
+
+  <!-- Projected 3D Labels -->
+  <div class="world-labels">
+    <div class="world-tag" id="tag-buffer">BUFFER / ENTRADA</div>
+    <div class="world-tag" id="tag-motor">MOTOR PRINCIPAL</div>
+    <div class="world-tag" id="tag-station">INSPEÇÃO &amp; ROBÔ</div>
+  </div>
+
+  <!-- Top Banner + Primary Telemetry KPIs -->
+  <div class="top-stack">
+    <header class="top-banner">
+      <div class="banner-left">
+        <span class="brand-dot"></span>
+        <span class="banner-tag">Digital Twin 4.0</span>
+        <span>Simulação de Processo Produtivo &amp; Validação de Layout — Engenharia Industrial</span>
+      </div>
+      <div class="banner-right">
+        <span id="sim-speed-readout">VEL: 1x</span>
+        <span class="system-pill ok" id="top-system-pill">
+          <span class="dot"></span>
+          <span id="top-system-pill-text">OPERACIONAL</span>
+        </span>
+        <div class="layout-tool-wrap">
+          <button class="icon-tool-btn" id="btn-layout-menu" title="Ajustar tamanho do layout (HUD)">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+              <polyline points="14 8 18 8 18 12"></polyline>
+              <line x1="13" y1="13" x2="18" y2="8"></line>
+            </svg>
+            <span id="layout-scale-badge">100%</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="top-kpis">
+      <!-- KPI 1: Simulated Days -->
+      <div class="kpi-card hud-glass">
+        <div class="kpi-header">
+          <span class="kpi-label">Dias Simulados</span>
+          <span class="kpi-sub" id="kpi-hours">0h / 720h</span>
+        </div>
+        <div class="kpi-value-row">
+          <div class="kpi-big" id="kpi-days">Dia 0</div>
+          <span class="kpi-sub">Meta: 30 dias</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill cyan" id="bar-days" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- KPI 2: Conveyor Health -->
+      <div class="kpi-card hud-glass">
+        <div class="kpi-header">
+          <span class="kpi-label">Integridade da Esteira</span>
+          <span class="status-badge ok" id="kpi-health-badge">Operacional</span>
+        </div>
+        <div class="kpi-value-row">
+          <div class="kpi-big" id="kpi-health">100.0%</div>
+          <span class="kpi-sub" id="kpi-motor-temp">Motor: 42 °C</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ok" id="bar-health" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- KPI 3: Load Utilization -->
+      <div class="kpi-card hud-glass">
+        <div class="kpi-header">
+          <span class="kpi-label">Taxa de Utilização / Carga</span>
+          <span class="status-badge ok" id="kpi-util-badge">IDEAL</span>
+        </div>
+        <div class="kpi-value-row">
+          <div class="kpi-big" id="kpi-util-main">30 kg / 50 kg</div>
+          <span class="kpi-sub" id="kpi-util-pct">60% — IDEAL</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ok" id="bar-util" style="width: 60%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Left Control Sidebar -->
+  <aside class="sidebar hud-glass">
+    <!-- 1. Equipment Selection -->
+    <div class="section-block">
+      <div class="section-title">
+        <span>1. Equipamento (Esteira)</span>
+        <span class="step-tag">MODELO 3D</span>
+      </div>
+
+      <button class="option-card active" id="btn-eq-standard" data-eq="standard">
+        <div class="option-top">
+          <span class="option-name">
+            <span class="swatch light-eq"></span>
+            Esteira Leve (Standard)
+          </span>
+          <span class="option-price">R$ 15.000</span>
+        </div>
+        <div class="option-meta">
+          <span>Cap. Máx: <strong>50 kg</strong></span>
+          <span>Alumínio • Motor Pequeno</span>
+        </div>
+      </button>
+
+      <button class="option-card heavy-theme" id="btn-eq-heavy" data-eq="heavy">
+        <div class="option-top">
+          <span class="option-name">
+            <span class="swatch heavy-eq"></span>
+            Esteira Reforçada (Heavy-Duty)
+          </span>
+          <span class="option-price">R$ 42.000</span>
+        </div>
+        <div class="option-meta">
+          <span>Cap. Máx: <strong>150 kg</strong></span>
+          <span>Roletes Duplos • Motor Alto Torque</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- 2. Load Selection -->
+    <div class="section-block">
+      <div class="section-title">
+        <span>2. Carga na Linha (Produto)</span>
+        <span class="step-tag">PESO / UN</span>
+      </div>
+
+      <div class="load-grid">
+        <button class="load-btn active" id="btn-load-light" data-load="light">
+          <span class="load-icon">⚡</span>
+          <span class="load-kg">30 kg</span>
+          <span class="load-desc">Motor WEG (P)</span>
+        </button>
+
+        <button class="load-btn" id="btn-load-nominal" data-load="nominal">
+          <span class="load-icon">⚙️</span>
+          <span class="load-kg">50 kg</span>
+          <span class="load-desc">Motor WEG HGF</span>
+        </button>
+
+        <button class="load-btn" id="btn-load-medium" data-load="medium">
+          <span class="load-icon">🪵</span>
+          <span class="load-kg">80 kg</span>
+          <span class="load-desc">Média • Madeira</span>
+        </button>
+
+        <button class="load-btn" id="btn-load-heavy" data-load="heavy">
+          <span class="load-icon">🏗️</span>
+          <span class="load-kg">120 kg</span>
+          <span class="load-desc">Pesada • Metálico</span>
+        </button>
+      </div>
+
+      <div class="weg-cad-row">
+        <button class="weg-inspect-btn" id="btn-open-sketchfab-30" title="Abrir CAD 3D oficial WEG Motor (30 kg) no Sketchfab">
+          <span>🔍 CAD WEG 30kg</span>
+        </button>
+        <button class="weg-inspect-btn" id="btn-open-sketchfab-50" title="Abrir CAD 3D oficial WEG HGF (50 kg) no Sketchfab">
+          <span>🔍 CAD HGF 50kg</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. Conveyor Operating Speed -->
+    <div class="section-block">
+      <div class="section-title">
+        <span>3. Velocidade da Esteira</span>
+        <span class="step-tag">m/s • FÍSICA</span>
+      </div>
+
+      <div class="belt-speed-grid">
+        <button class="belt-speed-btn eco-theme" id="btn-belt-eco" data-belt-speed="eco">
+          <span class="bs-val">🐢 1.8 m/s</span>
+          <span class="bs-sub">Lenta • -45% desg.</span>
+        </button>
+
+        <button class="belt-speed-btn active" id="btn-belt-normal" data-belt-speed="normal">
+          <span class="bs-val">⚙️ 2.7 m/s</span>
+          <span class="bs-sub">Normal • Padrão</span>
+        </button>
+
+        <button class="belt-speed-btn turbo-theme" id="btn-belt-turbo" data-belt-speed="turbo">
+          <span class="bs-val">🚀 4.3 m/s</span>
+          <span class="bs-sub">Alta • +60% prod.</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. Simulation Time Controls -->
+    <div class="section-block">
+      <div class="section-title">
+        <span>4. Controles de Tempo</span>
+        <span class="step-tag">SCADA CLK</span>
+      </div>
+
+      <div class="time-row">
+        <button class="ctrl-btn" id="btn-play-pause">⏸ Pausar</button>
+        <button class="ctrl-btn active" id="btn-speed-1x">1x</button>
+        <button class="ctrl-btn" id="btn-speed-10x">⏩ 10x</button>
+      </div>
+
+      <button class="ctrl-btn fast-forward" id="btn-fast-30">
+        ⚡ Simular +30 Dias (Fast-Forward)
+      </button>
+
+      <button class="ctrl-btn until-error" id="btn-until-error">
+        💥 Simular até dar Erro (Quebra)
+      </button>
+
+      <button class="ctrl-btn reset-btn" id="btn-reset">
+        ↺ Resetar Simulação
+      </button>
+    </div>
+
+    <!-- 5. Camera Presets -->
+    <div class="section-block">
+      <div class="section-title">
+        <span>5. Câmeras Pré-Definidas</span>
+        <span class="step-tag">ORBIT 3D</span>
+      </div>
+
+      <div class="cam-list">
+        <button class="cam-btn active" id="btn-cam-iso" data-cam="iso">
+          <span>🎥 Visão Isométrica Geral</span>
+          <span class="cam-key">1</span>
+        </button>
+        <button class="cam-btn" id="btn-cam-motor" data-cam="motor">
+          <span>⚙️ Close no Motor / Esteira</span>
+          <span class="cam-key">2</span>
+        </button>
+        <button class="cam-btn" id="btn-cam-bottleneck" data-cam="bottleneck">
+          <span>🚧 Visão do Gargalo (Entrada)</span>
+          <span class="cam-key">3</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="orbit-hint">
+      Arraste para rotacionar • Scroll para zoom • Botão direito para mover
+    </div>
+  </aside>
+
+  <!-- Layout Size Popover (root level to stay above all HUD panels) -->
+  <div class="layout-popover" id="layout-popover">
+    <div class="pop-head">
+      <span>Tamanho do Layout</span>
+      <span class="pop-scale-val" id="pop-scale-val">100%</span>
+    </div>
+    <div class="pop-presets">
+      <button class="pop-preset-btn" data-scale="0.8">Compacto<br />80%</button>
+      <button class="pop-preset-btn active" data-scale="1">Padrão<br />100%</button>
+      <button class="pop-preset-btn" data-scale="1.15">Projetor<br />115%</button>
+    </div>
+    <div class="pop-slider-row">
+      <span>70%</span>
+      <input type="range" id="range-layout-scale" min="70" max="125" step="5" value="100" />
+      <span>125%</span>
+    </div>
+    <div class="pop-actions">
+      <button class="pop-preset-btn" id="btn-toggle-hud">👁 Ocultar HUD</button>
+      <button class="pop-preset-btn" id="btn-fullscreen">⛶ Tela Cheia</button>
+    </div>
+  </div>
+
+  <!-- Sketchfab WEG Motors 3D CAD Inspection Modal -->
+  <div class="cad-modal-backdrop" id="sketchfab-modal">
+    <div class="cad-modal" role="dialog" aria-modal="true" aria-label="Inspeção CAD 3D Motor WEG">
+      <div class="cad-modal-header">
+        <div class="cad-modal-title">
+          <span id="sketchfab-title">⚙️ Motor WEG 3D</span>
+          <span class="cad-modal-badge" id="sketchfab-badge">CAD 3D SKETCHFAB</span>
+        </div>
+        <button class="cad-modal-close" id="btn-close-sketchfab">✕ Fechar</button>
+      </div>
+      <div class="cad-modal-body">
+        <div class="sketchfab-embed-wrapper">
+          <iframe
+            id="sketchfab-iframe"
+            title="WEG Motor 3D"
+            frameborder="0"
+            allowfullscreen
+            mozallowfullscreen="true"
+            webkitallowfullscreen="true"
+            allow="autoplay; fullscreen; xr-spatial-tracking"
+            xr-spatial-tracking
+            execution-while-out-of-viewport
+            execution-while-not-rendered
+            web-share
+            src="">
+          </iframe>
+          <p id="sketchfab-credit"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Critical Failure Banner -->
+  <div class="failure-alert" id="failure-alert">
+    <div class="failure-icon">⚠️</div>
+    <div class="failure-body">
+      <div class="failure-title">FALHA CRÍTICA — PARADA NÃO PROGRAMADA</div>
+      <div class="failure-desc" id="failure-desc">
+        Rompimento mecânico por sobrecarga no <strong>Dia 0</strong>. Esteira paralisada com formação de gargalo na entrada. Prejuízo acumulado: <strong>R$ 0</strong>.
+      </div>
+    </div>
+    <div class="failure-actions">
+      <button class="failure-cta upgrade" id="btn-alert-upgrade">Trocar p/ Reforçada</button>
+      <button class="failure-cta cam" id="btn-alert-bottleneck">Ver Gargalo</button>
+    </div>
+  </div>
+
+  <!-- Bottom Telemetry & Financial Dock -->
+  <footer class="bottom-dock">
+    <!-- Produced Units -->
+    <div class="dock-card hud-glass">
+      <div class="kpi-header">
+        <span class="kpi-label">Unidades Produzidas</span>
+        <span class="kpi-sub" id="kpi-throughput">0 un/dia</span>
+      </div>
+      <div class="dock-big green" id="kpi-produced">0</div>
+      <div class="kpi-sub" id="kpi-cycle-info">Fluxo contínuo na linha</div>
+    </div>
+
+    <!-- Bottleneck Queue -->
+    <div class="dock-card hud-glass" id="card-bottleneck">
+      <div class="kpi-header">
+        <span class="kpi-label">Retidas no Gargalo</span>
+        <span class="kpi-sub" id="kpi-downtime-hours">0h paradas</span>
+      </div>
+      <div class="dock-big muted" id="kpi-bottleneck">0</div>
+      <div class="kpi-sub" id="kpi-bottleneck-status">Entrada desobstruída</div>
+    </div>
+
+    <!-- Financial Balance -->
+    <div class="dock-card hud-glass">
+      <div class="kpi-header">
+        <span class="kpi-label">Balanço Financeiro Estimado (CAPEX + Produção − Parada/Manutenção)</span>
+        <span class="kpi-sub" id="kpi-roi-tag">Análise Econômica</span>
+      </div>
+      <div class="finance-layout">
+        <div class="finance-breakdown">
+          <div class="fin-item">
+            <span class="fin-item-lbl">Equipamento</span>
+            <span class="fin-item-val" id="fin-capex">-R$ 15.000</span>
+          </div>
+          <div class="fin-item">
+            <span class="fin-item-lbl">Lucro Produção</span>
+            <span class="fin-item-val pos" id="fin-revenue">+R$ 0</span>
+          </div>
+          <div class="fin-item">
+            <span class="fin-item-lbl">Parada + Manut.</span>
+            <span class="fin-item-val" id="fin-loss">R$ 0</span>
+          </div>
+        </div>
+        <div class="fin-net-box">
+          <span class="fin-item-lbl">Resultado Líquido</span>
+          <div class="dock-big muted" id="fin-net">-R$ 15.000</div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 1. CONFIGURATION & ENGINEERING CONSTANTS
+    // =========================================================================
+    const EQUIPMENT_SPECS = {
+      standard: {
+        id: 'standard',
+        name: 'Esteira Leve (Standard)',
+        capacityKg: 50,
+        installCost: 15000,
+        repairCost: 9500,
+        baseBeltSpeed: 2.7, // m/s visual speed
+        dailyNominalUnits: 96,
+      },
+      heavy: {
+        id: 'heavy',
+        name: 'Esteira Reforçada (Heavy-Duty)',
+        capacityKg: 150,
+        installCost: 42000,
+        repairCost: 16000,
+        baseBeltSpeed: 2.85,
+        dailyNominalUnits: 100,
+      },
+    };
+
+    const LOAD_SPECS = {
+      light: {
+        id: 'light',
+        name: 'Motor WEG Compacto',
+        weightKg: 30,
+        profitPerUnit: 22,
+        size: { x: 0.68, y: 0.51, z: 0.52 },
+      },
+      nominal: {
+        id: 'nominal',
+        name: 'Motor Trifásico HGF WEG',
+        weightKg: 50,
+        profitPerUnit: 30,
+        size: { x: 0.90, y: 0.68, z: 0.68 },
+      },
+      medium: {
+        id: 'medium',
+        name: 'Caixa de Madeira',
+        weightKg: 80,
+        profitPerUnit: 33,
+        size: { x: 0.96, y: 0.78, z: 0.90 },
+      },
+      heavy: {
+        id: 'heavy',
+        name: 'Container Metálico',
+        weightKg: 120,
+        profitPerUnit: 48,
+        size: { x: 1.18, y: 0.96, z: 1.12 },
+      },
+    };
+
+    const BELT_SPEED_SPECS = {
+      eco: {
+        id: 'eco',
+        label: 'Lenta (Eco)',
+        speedFactor: 0.65,
+        wearFactor: 0.55,
+        tempDelta: -7,
+      },
+      normal: {
+        id: 'normal',
+        label: 'Normal',
+        speedFactor: 1.0,
+        wearFactor: 1.0,
+        tempDelta: 0,
+      },
+      turbo: {
+        id: 'turbo',
+        label: 'Alta (Turbo)',
+        speedFactor: 1.6,
+        wearFactor: 2.35,
+        tempDelta: 16,
+      },
+    };
+
+    const DOWNTIME_COST_PER_HOUR = 285; // R$/hora parada (equipe ociosa + perda de faturamento + SLA)
+    const OPERATING_HOURS_PER_DAY = 16; // 2 turnos industriais / dia
+    const TARGET_DAYS = 30;
+
+    const CAMERA_PRESETS = {
+      iso: {
+        position: new THREE.Vector3(1.5, 9.8, 14.8),
+        target: new THREE.Vector3(0.0, 1.4, 0.0),
+      },
+      motor: {
+        position: new THREE.Vector3(3.4, 2.75, 5.25),
+        target: new THREE.Vector3(0.65, 1.35, 0.95),
+      },
+      bottleneck: {
+        position: new THREE.Vector3(-12.6, 5.8, 7.6),
+        target: new THREE.Vector3(-7.6, 1.3, 0.0),
+      },
+    };
+
+    // =========================================================================
+    // 2. PROCEDURAL PBR TEXTURE FACTORY (ZERO EXTERNAL ASSETS)
+    // =========================================================================
+    const TextureFactory = {
+      createConcreteFloorTexture() {
+        const w = 1024;
+        const h = 1024;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        // Dark technical epoxy concrete base
+        ctx.fillStyle = '#1b222c';
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle concrete grain noise
+        for (let i = 0; i < 18000; i++) {
+          const x = Math.random() * w;
+          const y = Math.random() * h;
+          const v = 22 + Math.floor(Math.random() * 24);
+          ctx.fillStyle = `rgba(${v + 8}, ${v + 12}, ${v + 18}, 0.28)`;
+          ctx.fillRect(x, y, 2, 2);
+        }
+
+        // Subtle slab joints (4x4 grid)
+        ctx.strokeStyle = 'rgba(8, 12, 18, 0.55)';
+        ctx.lineWidth = 3;
+        const step = w / 4;
+        for (let i = 0; i <= 4; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * step, 0);
+          ctx.lineTo(i * step, h);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(0, i * step);
+          ctx.lineTo(w, i * step);
+          ctx.stroke();
+        }
+
+        // Subtle specular wear patches
+        for (let i = 0; i < 45; i++) {
+          const x = Math.random() * w;
+          const y = Math.random() * h;
+          const r = 20 + Math.random() * 80;
+          const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+          grad.addColorStop(0, 'rgba(148, 163, 184, 0.045)');
+          grad.addColorStop(1, 'rgba(148, 163, 184, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(7, 5);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        return tex;
+      },
+
+      createHazardStripeTexture(repeatX = 12, repeatY = 1) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(0, 0, 256, 256);
+
+        ctx.fillStyle = '#111827';
+        const stripeW = 48;
+        for (let i = -256; i < 512; i += stripeW * 2) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + stripeW, 0);
+          ctx.lineTo(i + stripeW - 256, 256);
+          ctx.lineTo(i - 256, 256);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        return tex;
+      },
+
+      createConveyorBeltTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        // Dark vulcanized rubber
+        ctx.fillStyle = '#181c22';
+        ctx.fillRect(0, 0, 512, 256);
+
+        // Micro-grip dots
+        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+        for (let x = 0; x < 512; x += 8) {
+          for (let y = 0; y < 256; y += 8) {
+            ctx.fillRect(x, y, 3, 3);
+          }
+        }
+
+        // Raised rubber chevron ribs (clear motion cue)
+        ctx.strokeStyle = '#2b3340';
+        ctx.lineWidth = 10;
+        for (let x = -64; x < 576; x += 64) {
+          ctx.beginPath();
+          ctx.moveTo(x, 12);
+          ctx.lineTo(x + 28, 128);
+          ctx.lineTo(x, 244);
+          ctx.stroke();
+
+          // Highlight edge on chevron
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x + 5, 12);
+          ctx.lineTo(x + 33, 128);
+          ctx.lineTo(x + 5, 244);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#2b3340';
+          ctx.lineWidth = 10;
+        }
+
+        // Yellow edge guide lines
+        ctx.fillStyle = 'rgba(234, 179, 8, 0.65)';
+        ctx.fillRect(0, 6, 512, 6);
+        ctx.fillRect(0, 244, 512, 6);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(5.5, 1);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        return tex;
+      },
+
+      createCardboardTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#b98956';
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Corrugated cardboard subtle lines
+        ctx.fillStyle = 'rgba(92, 58, 28, 0.14)';
+        for (let y = 0; y < 256; y += 6) {
+          ctx.fillRect(0, y, 256, 2);
+        }
+
+        // Edge border darkening
+        ctx.strokeStyle = 'rgba(72, 44, 20, 0.5)';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(5, 5, 246, 246);
+
+        // Packing tape across center
+        ctx.fillStyle = 'rgba(218, 183, 134, 0.85)';
+        ctx.fillRect(0, 110, 256, 34);
+
+        // Shipping label
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(24, 26, 94, 58);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 18px monospace';
+        ctx.fillText('30 KG', 34, 52);
+        // Fake barcode
+        for (let i = 0; i < 16; i++) {
+          ctx.fillRect(32 + i * 5, 60, (i % 3 === 0 ? 3 : 1.5), 18);
+        }
+
+        // Up arrows icon
+        ctx.fillStyle = '#3b2412';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText('↑↑', 194, 224);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      createPlasticToteTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        // Industrial KLT polymer blue base
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Molded vertical reinforcement ribs
+        for (let x = 18; x < 240; x += 28) {
+          ctx.fillStyle = '#2563eb';
+          ctx.fillRect(x, 34, 12, 188);
+          ctx.fillStyle = '#1e3a8a';
+          ctx.fillRect(x + 12, 34, 4, 188);
+        }
+
+        // Top & bottom thickened rim
+        ctx.fillStyle = '#1e40af';
+        ctx.fillRect(0, 0, 256, 30);
+        ctx.fillRect(0, 226, 256, 30);
+
+        // Recessed grip handle slot
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(88, 12, 80, 14);
+
+        // Outer border shading
+        ctx.strokeStyle = '#172554';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, 248, 248);
+
+        // Industrial label plate
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(54, 92, 148, 68);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(54, 92, 148, 68);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 28px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('50 KG', 128, 127);
+        ctx.fillStyle = '#0284c7';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('KLT INDUSTRIAL', 128, 149);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      createWoodCrateTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#8b6239';
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Horizontal planks
+        const plankH = 42;
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#946a40' : '#805933';
+          ctx.fillRect(0, i * plankH, 256, plankH - 3);
+          ctx.fillStyle = '#472d16';
+          ctx.fillRect(0, i * plankH + plankH - 3, 256, 3);
+        }
+
+        // Diagonal brace + perimeter frame
+        ctx.strokeStyle = '#6c4926';
+        ctx.lineWidth = 22;
+        ctx.strokeRect(11, 11, 234, 234);
+
+        ctx.beginPath();
+        ctx.moveTo(20, 236);
+        ctx.lineTo(236, 20);
+        ctx.stroke();
+
+        // Corner bolts
+        ctx.fillStyle = '#27272a';
+        const pts = [[14, 14], [242, 14], [14, 242], [242, 242]];
+        pts.forEach(([x, y]) => {
+          ctx.beginPath();
+          ctx.arc(x, y, 5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Stencil badge
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.fillRect(66, 98, 124, 56);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 26px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('80 KG', 128, 134);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      createMetalContainerTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#2c3a4b';
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Vertical corrugated steel ribs
+        for (let x = 22; x < 234; x += 24) {
+          ctx.fillStyle = '#3b4c62';
+          ctx.fillRect(x, 22, 10, 212);
+          ctx.fillStyle = '#1b2430';
+          ctx.fillRect(x + 10, 22, 6, 212);
+        }
+
+        // Heavy outer steel frame
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 22;
+        ctx.strokeRect(11, 11, 234, 234);
+
+        // Yellow caution corners
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(0, 0, 38, 12);
+        ctx.fillRect(0, 0, 12, 38);
+        ctx.fillRect(218, 0, 38, 12);
+        ctx.fillRect(244, 0, 12, 38);
+        ctx.fillRect(0, 244, 38, 12);
+        ctx.fillRect(0, 218, 12, 38);
+        ctx.fillRect(218, 244, 38, 12);
+        ctx.fillRect(244, 218, 12, 38);
+
+        // Industrial heavy stencil
+        ctx.fillStyle = 'rgba(11, 17, 28, 0.88)';
+        ctx.fillRect(46, 94, 164, 68);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(46, 94, 164, 68);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 28px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('120 KG', 128, 128);
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 13px monospace';
+        ctx.fillText('HEAVY CARGO', 128, 150);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      createFloorLabelTexture(text, subtext, accent = '#eab308') {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+
+        ctx.clearRect(0, 0, 512, 128);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.fillRect(6, 6, 500, 116);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(6, 6, 500, 116);
+
+        ctx.fillStyle = accent;
+        ctx.font = 'bold 34px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, 256, 60);
+
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.82)';
+        ctx.font = 'bold 20px monospace';
+        ctx.fillText(subtext, 256, 98);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      },
+
+      createSoftParticleTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+        grad.addColorStop(0, 'rgba(255,255,255,1)');
+        grad.addColorStop(0.4, 'rgba(220,225,235,0.55)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(canvas);
+      },
+    };
+
+    // =========================================================================
+    // 3. 3D INDUSTRIAL DIGITAL TWIN SCENE
+    // =========================================================================
+    class DigitalTwinScene {
+      constructor(container) {
+        this.container = container;
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x090e17);
+        this.scene.fog = new THREE.FogExp2(0x090e17, 0.017);
+
+        // Renderer
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.setSize(container.clientWidth, container.clientHeight);
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.12;
+        container.appendChild(this.renderer.domElement);
+
+        // Realistic metallic reflections via procedural RoomEnvironment
+        const pmrem = new THREE.PMREMGenerator(this.renderer);
+        this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        this.scene.environmentIntensity = 0.52;
+        pmrem.dispose();
+
+        // Camera & OrbitControls
+        this.camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 140);
+        this.camera.position.copy(CAMERA_PRESETS.iso.position);
+
+        this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.target.copy(CAMERA_PRESETS.iso.target);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.065;
+        this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
+        this.controls.minDistance = 3.2;
+        this.controls.maxDistance = 34;
+        this.controls.update();
+
+        // Camera smooth transition state
+        this.camLerp = {
+          active: false,
+          progress: 0,
+          duration: 0.85,
+          startPos: new THREE.Vector3(),
+          endPos: new THREE.Vector3(),
+          startTarget: new THREE.Vector3(),
+          endTarget: new THREE.Vector3(),
+        };
+
+        // Cancel auto camera glide if user grabs mouse
+        this.controls.addEventListener('start', () => {
+          this.camLerp.active = false;
+        });
+
+        // Shared textures
+        this.textures = {
+          floor: TextureFactory.createConcreteFloorTexture(),
+          hazard: TextureFactory.createHazardStripeTexture(16, 1),
+          hazardShort: TextureFactory.createHazardStripeTexture(4, 1),
+          belt: TextureFactory.createConveyorBeltTexture(),
+          cardboard: TextureFactory.createCardboardTexture(),
+          plastic: TextureFactory.createPlasticToteTexture(),
+          wood: TextureFactory.createWoodCrateTexture(),
+          metal: TextureFactory.createMetalContainerTexture(),
+          smoke: TextureFactory.createSoftParticleTexture(),
+        };
+
+        // Dynamic references
+        this.conveyorRoot = new THREE.Group();
+        this.scene.add(this.conveyorRoot);
+        this.rollers = [];
+        this.motorFan = null;
+        this.motorStatusMaterials = [];
+        this.motorPointLight = null;
+        this.alarmLight = null;
+        this.beaconMat = null;
+        this.infeedLedMat = null;
+        this.bufferZoneBorderMat = null;
+        this.scannerBeam = null;
+
+        // Robot arm joints
+        this.robot = {
+          turret: null,
+          upperArm: null,
+          foreArm: null,
+          gripper: null,
+          cyclePhase: 0,
+          activePick: false,
+        };
+
+        // Particles (Smoke + Sparks on breakdown)
+        this.smokeParticles = [];
+        this.sparkParticles = [];
+        this.particleGroup = new THREE.Group();
+        this.scene.add(this.particleGroup);
+
+        // Box meshes pool / active items
+        this.boxMeshes = new Map();
+        this.boxGroup = new THREE.Group();
+        this.scene.add(this.boxGroup);
+
+        // Reusable geometries & materials per load type
+        this.boxTemplates = this.createBoxTemplates();
+
+        // Build full factory
+        this.buildLighting();
+        this.buildFactoryEnvironment();
+        this.buildBufferAndInfeed();
+        this.buildInspectionAndRobot();
+        this.buildConveyorModel('standard');
+        this.initParticlePools();
+
+        // World anchor points for floating 3D HUD tags
+        this.anchors = {
+          buffer: new THREE.Vector3(-8.2, 2.7, 0),
+          motor: new THREE.Vector3(0.75, 2.8, 1.55),
+          station: new THREE.Vector3(6.4, 3.6, 0),
+        };
+
+        window.addEventListener('resize', () => this.onResize());
+      }
+
+      createBoxTemplates() {
+        const templates = {};
+
+        // Helper to build reusable procedural WEG 3D motor templates (30 kg Compact vs 50 kg HGF)
+        const makeWegMotorTemplate = ({ scale, colorHex, darkHex, plateLabel, finCount }) => {
+          const plateCanvas = document.createElement('canvas');
+          plateCanvas.width = 256;
+          plateCanvas.height = 128;
+          const ctx = plateCanvas.getContext('2d');
+          ctx.fillStyle = '#0b192c';
+          ctx.fillRect(0, 0, 256, 128);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(4, 4, 248, 120);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = 'bold 42px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('WEG', 128, 56);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 22px monospace';
+          ctx.fillText(plateLabel, 128, 96);
+          const plateTex = new THREE.CanvasTexture(plateCanvas);
+          plateTex.colorSpace = THREE.SRGBColorSpace;
+
+          return {
+            isWegMotor: true,
+            scale,
+            finCount,
+            skidGeo: new THREE.BoxGeometry(0.86, 0.08, 0.64),
+            skidMat: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.62, metalness: 0.45 }),
+            wegBlueMat: new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.32, metalness: 0.58 }),
+            wegDarkMat: new THREE.MeshStandardMaterial({ color: darkHex, roughness: 0.42, metalness: 0.62 }),
+            shaftMat: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.92 }),
+            grilleMat: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7, metalness: 0.4 }),
+            plateMat: new THREE.MeshStandardMaterial({ map: plateTex, roughness: 0.35, metalness: 0.65 }),
+            bodyGeo: new THREE.CylinderGeometry(0.205, 0.205, 0.48, 22),
+            finGeo: new THREE.BoxGeometry(0.44, 0.022, 0.055),
+            cowlGeo: new THREE.CylinderGeometry(0.215, 0.195, 0.16, 22),
+            cowlCapGeo: new THREE.SphereGeometry(0.195, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+            flangeGeo: new THREE.CylinderGeometry(0.20, 0.16, 0.09, 20),
+            shaftGeo: new THREE.CylinderGeometry(0.042, 0.042, 0.22, 16),
+            footGeo: new THREE.BoxGeometry(0.46, 0.08, 0.11),
+            jboxGeo: new THREE.BoxGeometry(0.22, 0.14, 0.22),
+            jboxLidGeo: new THREE.BoxGeometry(0.24, 0.03, 0.24),
+            eyeboltGeo: new THREE.TorusGeometry(0.042, 0.013, 8, 16),
+            plateGeo: new THREE.PlaneGeometry(0.22, 0.11),
+          };
+        };
+
+        // Light: Compact WEG Electric Motor (30 kg — scaled 0.75x -> exact height 0.51)
+        templates.light = makeWegMotorTemplate({
+          scale: 0.75,
+          colorHex: 0x0e74bc,
+          darkHex: 0x0a4a7a,
+          plateLabel: 'W22 • 30 KG',
+          finCount: 8,
+        });
+
+        // Nominal: Larger WEG HGF Three-Phase Induction Motor (50 kg — full 1.0x -> exact height 0.68)
+        templates.nominal = makeWegMotorTemplate({
+          scale: 1.0,
+          colorHex: 0x0b5aa6,
+          darkHex: 0x093b70,
+          plateLabel: 'HGF • 50 KG',
+          finCount: 12,
+        });
+
+        // Medium: Wooden crate
+        templates.medium = {
+          geo: new THREE.BoxGeometry(LOAD_SPECS.medium.size.x, LOAD_SPECS.medium.size.y, LOAD_SPECS.medium.size.z),
+          mat: new THREE.MeshStandardMaterial({
+            map: this.textures.wood,
+            roughness: 0.78,
+            metalness: 0.05,
+          }),
+          pallet: false,
+        };
+
+        // Heavy: Metal container + industrial pallet base
+        templates.heavy = {
+          geo: new THREE.BoxGeometry(LOAD_SPECS.heavy.size.x, LOAD_SPECS.heavy.size.y - 0.14, LOAD_SPECS.heavy.size.z),
+          mat: new THREE.MeshStandardMaterial({
+            map: this.textures.metal,
+            roughness: 0.36,
+            metalness: 0.72,
+          }),
+          palletGeo: new THREE.BoxGeometry(LOAD_SPECS.heavy.size.x + 0.08, 0.14, LOAD_SPECS.heavy.size.z + 0.08),
+          palletMat: new THREE.MeshStandardMaterial({
+            color: 0x334155,
+            roughness: 0.5,
+            metalness: 0.78,
+          }),
+          pallet: true,
+        };
+
+        return templates;
+      }
+
+      buildLighting() {
+        // Hemisphere ambient fill
+        const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.65);
+        this.scene.add(hemi);
+
+        // Main key directional light with crisp soft shadows
+        const dirLight = new THREE.DirectionalLight(0xf8fafc, 1.85);
+        dirLight.position.set(11, 18, 12);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 48;
+        dirLight.shadow.camera.left = -18;
+        dirLight.shadow.camera.right = 18;
+        dirLight.shadow.camera.top = 14;
+        dirLight.shadow.camera.bottom = -14;
+        dirLight.shadow.bias = -0.0004;
+        this.scene.add(dirLight);
+
+        // Cool blue industrial rim light from rear
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+        rimLight.position.set(-14, 10, -12);
+        this.scene.add(rimLight);
+
+        // Subtle warm bounce over production line
+        const lineFill = new THREE.PointLight(0xfff1d6, 14, 24, 1.6);
+        lineFill.position.set(0, 6.2, 1.5);
+        this.scene.add(lineFill);
+
+        // Factory emergency strobe light (activated on breakdown)
+        this.alarmLight = new THREE.PointLight(0xef4444, 0, 26, 1.4);
+        this.alarmLight.position.set(0.8, 5.2, 0.5);
+        this.scene.add(this.alarmLight);
+      }
+
+      buildFactoryEnvironment() {
+        // Main concrete floor
+        const floorGeo = new THREE.PlaneGeometry(54, 38);
+        const floorMat = new THREE.MeshStandardMaterial({
+          map: this.textures.floor,
+          roughness: 0.68,
+          metalness: 0.15,
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        this.scene.add(floor);
+
+        // Safety perimeter around the entire production line (yellow/black hazard strips)
+        const hazardMat = new THREE.MeshStandardMaterial({
+          map: this.textures.hazard,
+          roughness: 0.6,
+          metalness: 0.08,
+        });
+        const hazardShortMat = new THREE.MeshStandardMaterial({
+          map: this.textures.hazardShort,
+          roughness: 0.6,
+          metalness: 0.08,
+        });
+
+        const perimeterY = 0.012;
+        const lineStripLong = new THREE.PlaneGeometry(24.6, 0.28);
+        const frontStrip = new THREE.Mesh(lineStripLong, hazardMat);
+        frontStrip.rotation.x = -Math.PI / 2;
+        frontStrip.position.set(-0.2, perimeterY, 3.35);
+        this.scene.add(frontStrip);
+
+        const backStrip = new THREE.Mesh(lineStripLong, hazardMat);
+        backStrip.rotation.x = -Math.PI / 2;
+        backStrip.position.set(-0.2, perimeterY, -3.35);
+        this.scene.add(backStrip);
+
+        const lineStripShort = new THREE.PlaneGeometry(6.98, 0.28);
+        const leftStrip = new THREE.Mesh(lineStripShort, hazardShortMat);
+        leftStrip.rotation.x = -Math.PI / 2;
+        leftStrip.rotation.z = Math.PI / 2;
+        leftStrip.position.set(-12.5, perimeterY, 0);
+        this.scene.add(leftStrip);
+
+        const rightStrip = new THREE.Mesh(lineStripShort, hazardShortMat);
+        rightStrip.rotation.x = -Math.PI / 2;
+        rightStrip.rotation.z = Math.PI / 2;
+        rightStrip.position.set(12.1, perimeterY, 0);
+        this.scene.add(rightStrip);
+
+        // Floor zone stencils
+        const makeFloorSign = (text, sub, x, z, accent) => {
+          const mat = new THREE.MeshBasicMaterial({
+            map: TextureFactory.createFloorLabelTexture(text, sub, accent),
+            transparent: true,
+            opacity: 0.85,
+          });
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.95), mat);
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.position.set(x, 0.015, z);
+          this.scene.add(mesh);
+        };
+
+        makeFloorSign('ZONA DE BUFFER', 'ENTRADA / ACÚMULO', -8.6, 2.45, '#f59e0b');
+        makeFloorSign('LINHA 01 — ESTEIRA', 'TRANSPORTE CENTRAL', 0.0, 2.55, '#38bdf8');
+        makeFloorSign('EXPEDIÇÃO', 'SAÍDA ROBOTIZADA', 8.3, 2.45, '#10b981');
+
+        // Back industrial wall & structural I-beam columns
+        const wallMat = new THREE.MeshStandardMaterial({
+          color: 0x111827,
+          roughness: 0.82,
+          metalness: 0.25,
+        });
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(54, 12, 0.4), wallMat);
+        backWall.position.set(0, 6, -11.5);
+        backWall.receiveShadow = true;
+        this.scene.add(backWall);
+
+        // Subtle cyan accent stripe along back wall
+        const wallStripe = new THREE.Mesh(
+          new THREE.BoxGeometry(54, 0.14, 0.44),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0284c7, emissiveIntensity: 0.45 })
+        );
+        wallStripe.position.set(0, 3.2, -11.48);
+        this.scene.add(wallStripe);
+
+        // Steel structural columns + roof trusses + overhead LED high-bay lamps
+        const steelMat = new THREE.MeshStandardMaterial({
+          color: 0x1f2937,
+          roughness: 0.5,
+          metalness: 0.72,
+        });
+        const lampGlowMat = new THREE.MeshStandardMaterial({
+          color: 0xe0f2fe,
+          emissive: 0xbae6fd,
+          emissiveIntensity: 2.2,
+          roughness: 0.2,
+        });
+
+        for (let x = -18; x <= 18; x += 9) {
+          // Back column
+          const col = new THREE.Mesh(new THREE.BoxGeometry(0.45, 11.5, 0.45), steelMat);
+          col.position.set(x, 5.75, -11.1);
+          col.castShadow = true;
+          this.scene.add(col);
+
+          // Overhead steel truss beam
+          const truss = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 18), steelMat);
+          truss.position.set(x, 9.6, -2.2);
+          this.scene.add(truss);
+
+          // Industrial LED high-bay fixture
+          const fixture = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.16, 0.7), steelMat);
+          fixture.position.set(x, 9.25, 0);
+          this.scene.add(fixture);
+
+          const diffuser = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.55), lampGlowMat);
+          diffuser.rotation.x = Math.PI / 2;
+          diffuser.position.set(x, 9.16, 0);
+          this.scene.add(diffuser);
+        }
+
+        // SCADA Electrical Control Cabinet near the line (back-left)
+        const cabinetGroup = new THREE.Group();
+        cabinetGroup.position.set(-2.6, 0, -5.0);
+        const cabBody = new THREE.Mesh(
+          new THREE.BoxGeometry(1.4, 2.2, 0.75),
+          new THREE.MeshStandardMaterial({ color: 0x263142, roughness: 0.45, metalness: 0.65 })
+        );
+        cabBody.position.y = 1.1;
+        cabBody.castShadow = true;
+        cabBody.receiveShadow = true;
+        cabinetGroup.add(cabBody);
+
+        const hmiScreen = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.68, 0.45),
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 1.1 })
+        );
+        hmiScreen.position.set(0, 1.55, 0.385);
+        cabinetGroup.add(hmiScreen);
+        this.scene.add(cabinetGroup);
+
+        // Safety bollards around the motor & buffer corners
+        const bollardMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4, metalness: 0.4 });
+        const bollardCapMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5, metalness: 0.6 });
+        const bollardPositions = [
+          [-12.1, 3.0], [-12.1, -3.0],
+          [11.7, 3.0], [11.7, -3.0],
+          [0.8, 3.0], [-5.2, 3.0],
+        ];
+        bollardPositions.forEach(([bx, bz]) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.92, 12), bollardMat);
+          post.position.set(bx, 0.46, bz);
+          post.castShadow = true;
+          this.scene.add(post);
+
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.14, 12), bollardCapMat);
+          cap.position.set(bx, 0.85, bz);
+          this.scene.add(cap);
+        });
+      }
+
+      buildBufferAndInfeed() {
+        const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.72 });
+        const brushedMetal = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.82 });
+        const yellowAccent = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.42, metalness: 0.35 });
+
+        // Dynamic glowing border around buffer zone (turns red when bottleneck occurs)
+        this.bufferZoneBorderMat = new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.25,
+          roughness: 0.4,
+        });
+        const bufferPlatform = new THREE.Mesh(
+          new THREE.BoxGeometry(6.4, 0.12, 3.2),
+          new THREE.MeshStandardMaterial({ color: 0x151c26, roughness: 0.72, metalness: 0.25 })
+        );
+        bufferPlatform.position.set(-8.6, 0.06, 0);
+        bufferPlatform.receiveShadow = true;
+        this.scene.add(bufferPlatform);
+
+        // Glowing outline rails on buffer deck
+        const railGeoX = new THREE.BoxGeometry(6.45, 0.05, 0.08);
+        [-1.6, 1.6].forEach((z) => {
+          const rail = new THREE.Mesh(railGeoX, this.bufferZoneBorderMat);
+          rail.position.set(-8.6, 0.13, z);
+          this.scene.add(rail);
+        });
+
+        // Gravity feeder accumulation roller table leading into the main conveyor (-11.4 to -5.2)
+        const tableFrameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.48, metalness: 0.7 });
+        [-1.24, 1.24].forEach((z) => {
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.16, 0.1), tableFrameMat);
+          beam.position.set(-8.3, 1.32, z);
+          beam.castShadow = true;
+          this.scene.add(beam);
+        });
+
+        // Feeder legs
+        [-11.1, -8.3, -5.6].forEach((x) => {
+          [-1.20, 1.20].forEach((z) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.28, 0.11), darkMetal);
+            leg.position.set(x, 0.64, z);
+            leg.castShadow = true;
+            this.scene.add(leg);
+          });
+        });
+
+        // Passive gravity rollers in buffer accumulation table
+        const rollerGeo = new THREE.CylinderGeometry(0.06, 0.06, 2.38, 12);
+        for (let x = -11.2; x <= -5.4; x += 0.34) {
+          const r = new THREE.Mesh(rollerGeo, brushedMetal);
+          r.rotation.x = Math.PI / 2;
+          r.position.set(x, 1.38, 0);
+          this.scene.add(r);
+        }
+
+        // Infeed Portal / Feeder Gate at X = -5.2
+        const portal = new THREE.Group();
+        portal.position.set(-5.25, 0, 0);
+
+        [-1.32, 1.32].forEach((z) => {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.2, 0.32), darkMetal);
+          pillar.position.set(0, 1.6, z);
+          pillar.castShadow = true;
+          portal.add(pillar);
+
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.45, 0.34), yellowAccent);
+          stripe.position.set(0, 0.4, z);
+          portal.add(stripe);
+        });
+
+        const topBeam = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.38, 3.05), darkMetal);
+        topBeam.position.set(0, 3.22, 0);
+        topBeam.castShadow = true;
+        portal.add(topBeam);
+
+        // Infeed status LED bar
+        this.infeedLedMat = new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          emissive: 0x10b981,
+          emissiveIntensity: 1.8,
+          roughness: 0.2,
+        });
+        const ledBar = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 2.3), this.infeedLedMat);
+        ledBar.position.set(0, 3.22, 0);
+        portal.add(ledBar);
+
+        this.scene.add(portal);
+      }
+
+      buildInspectionAndRobot() {
+        const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.72 });
+        const robotOrange = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.32, metalness: 0.45 });
+        const chrome = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.92 });
+        const darkJoint = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.7 });
+
+        // 1. Inspection Gantry at X = +5.3
+        const gantry = new THREE.Group();
+        gantry.position.set(5.3, 0, 0);
+
+        [-1.32, 1.32].forEach((z) => {
+          const col = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.25, 0.28), darkMetal);
+          col.position.set(0, 1.625, z);
+          col.castShadow = true;
+          gantry.add(col);
+        });
+
+        const arch = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.36, 3.0), darkMetal);
+        arch.position.set(0, 3.25, 0);
+        arch.castShadow = true;
+        gantry.add(arch);
+
+        // Optical scanner housing
+        const scanner = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 1.2), darkJoint);
+        scanner.position.set(0, 3.0, 0);
+        gantry.add(scanner);
+
+        // Glowing translucent laser scan curtain
+        const beamMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.18,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        this.scannerBeam = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5), beamMat);
+        this.scannerBeam.rotation.y = Math.PI / 2;
+        this.scannerBeam.position.set(0, 2.2, 0);
+        gantry.add(this.scannerBeam);
+
+        // Factory Warning Beacon mounted atop Inspection Gantry
+        this.beaconMat = new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          emissive: 0x10b981,
+          emissiveIntensity: 1.5,
+          roughness: 0.2,
+        });
+        const beaconStem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 10), chrome);
+        beaconStem.position.set(0, 3.6, 0);
+        gantry.add(beaconStem);
+
+        const beaconDome = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.28, 16), this.beaconMat);
+        beaconDome.position.set(0, 3.85, 0);
+        gantry.add(beaconDome);
+
+        this.scene.add(gantry);
+
+        // 2. Outbound Roller Table (X = +5.4 to +10.8)
+        const outMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.72 });
+        [-0.95, 0.95].forEach((z) => {
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.16, 0.1), outMat);
+          beam.position.set(8.1, 1.32, z);
+          beam.castShadow = true;
+          this.scene.add(beam);
+        });
+        [5.9, 8.2, 10.6].forEach((x) => {
+          [-0.92, 0.92].forEach((z) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.28, 0.11), darkMetal);
+            leg.position.set(x, 0.64, z);
+            leg.castShadow = true;
+            this.scene.add(leg);
+          });
+        });
+        const rollerGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.82, 12);
+        for (let x = 5.6; x <= 10.6; x += 0.34) {
+          const r = new THREE.Mesh(rollerGeo, chrome);
+          r.rotation.x = Math.PI / 2;
+          r.position.set(x, 1.38, 0);
+          this.scene.add(r);
+        }
+
+        // Dispatch chute gate at far right
+        const exitHood = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 2.4), darkMetal);
+        exitHood.position.set(11.3, 1.7, 0);
+        exitHood.castShadow = true;
+        this.scene.add(exitHood);
+
+        // 3. Articulated Industrial Robotic Arm (mounted at X = 6.7, Z = -2.10)
+        // Uses exact 2-link analytical Inverse Kinematics so the gripper touches every box top accurately
+        const robotBase = new THREE.Group();
+        robotBase.position.set(6.7, 0, -2.10);
+
+        const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.65, 1.05, 18), darkMetal);
+        pedestal.position.y = 0.525;
+        pedestal.castShadow = true;
+        robotBase.add(pedestal);
+
+        // Rotating Turret
+        const turret = new THREE.Group();
+        turret.position.y = 1.05;
+        const turretBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.42, 16), robotOrange);
+        turretBody.position.y = 0.21;
+        turretBody.castShadow = true;
+        turret.add(turretBody);
+
+        const L1 = 1.75;
+        const L2 = 1.75;
+        const gripperDrop = 0.30;
+
+        // Shoulder Pivot + Upper Arm (along +Y local)
+        const upperArm = new THREE.Group();
+        upperArm.position.set(0, 0.42, 0);
+        const shoulderJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.52, 14), darkJoint);
+        shoulderJoint.rotation.z = Math.PI / 2;
+        upperArm.add(shoulderJoint);
+
+        const boom = new THREE.Mesh(new THREE.BoxGeometry(0.26, L1, 0.30), robotOrange);
+        boom.position.set(0, L1 / 2, 0);
+        boom.castShadow = true;
+        upperArm.add(boom);
+
+        // Elbow Pivot + Forearm (also along +Y local for clean analytical IK)
+        const foreArm = new THREE.Group();
+        foreArm.position.set(0, L1, 0);
+        const elbowJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.44, 14), darkJoint);
+        elbowJoint.rotation.z = Math.PI / 2;
+        foreArm.add(elbowJoint);
+
+        const stick = new THREE.Mesh(new THREE.BoxGeometry(0.20, L2, 0.22), robotOrange);
+        stick.position.set(0, L2 / 2, 0);
+        stick.castShadow = true;
+        foreArm.add(stick);
+
+        // End-effector Vacuum / Inspection Gripper (always kept level horizontally)
+        const gripper = new THREE.Group();
+        gripper.position.set(0, L2, 0);
+
+        const wristJoint = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), darkJoint);
+        gripper.add(wristJoint);
+
+        const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.24, 12), chrome);
+        wrist.position.y = -0.12;
+        gripper.add(wrist);
+
+        const suctionHead = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.08, 0.54), darkJoint);
+        suctionHead.position.y = -0.26; // Bottom contact face sits at exact y = -0.30
+        suctionHead.castShadow = true;
+        gripper.add(suctionHead);
+
+        // Gripper contact status LED ring
+        const gripperLedMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 1.6,
+          roughness: 0.2,
+        });
+        const gripperLed = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.56), gripperLedMat);
+        gripperLed.position.y = -0.24;
+        gripper.add(gripperLed);
+
+        foreArm.add(gripper);
+        upperArm.add(foreArm);
+        turret.add(upperArm);
+        robotBase.add(turret);
+        this.scene.add(robotBase);
+
+        this.robot.turret = turret;
+        this.robot.upperArm = upperArm;
+        this.robot.foreArm = foreArm;
+        this.robot.gripper = gripper;
+        this.robot.ledMat = gripperLedMat;
+        this.robot.shoulderWorld = new THREE.Vector3(6.7, 1.47, -2.10);
+        this.robot.L1 = L1;
+        this.robot.L2 = L2;
+        this.robot.gripperDrop = gripperDrop;
+        this.robot.currentTarget = new THREE.Vector3(6.7, 2.95, -0.55);
+      }
+
+      /**
+       * Dynamically rebuilds the central conveyor 3D geometry when toggling
+       * between Option A (Esteira Leve) and Option B (Esteira Reforçada).
+       */
+      buildConveyorModel(type) {
+        // Dispose & clear previous children
+        while (this.conveyorRoot.children.length > 0) {
+          this.conveyorRoot.remove(this.conveyorRoot.children[0]);
+        }
+        this.rollers = [];
+        this.motorStatusMaterials = [];
+        this.motorFan = null;
+
+        const isHeavy = type === 'heavy';
+
+        // Materials tailored to each equipment tier
+        const frameMat = new THREE.MeshStandardMaterial({
+          color: isHeavy ? 0xeab308 : 0x7dd3fc, // Robust Industrial Yellow vs Light Aluminum Blue
+          roughness: isHeavy ? 0.36 : 0.28,
+          metalness: isHeavy ? 0.48 : 0.76,
+        });
+
+        const secondaryMat = new THREE.MeshStandardMaterial({
+          color: isHeavy ? 0x1e293b : 0x94a3b8,
+          roughness: 0.42,
+          metalness: 0.78,
+        });
+
+        const rollerMat = new THREE.MeshStandardMaterial({
+          color: isHeavy ? 0xdbeafe : 0x94a3b8,
+          roughness: isHeavy ? 0.22 : 0.35,
+          metalness: 0.9,
+        });
+
+        const motorBodyMat = new THREE.MeshStandardMaterial({
+          color: isHeavy ? 0xd97706 : 0x3b82f6,
+          roughness: 0.34,
+          metalness: 0.62,
+        });
+
+        const castIronMat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.55,
+          metalness: 0.75,
+        });
+
+        // 1. Main Side Frame Rails (X: -5.0 to +5.0)
+        const railHeight = isHeavy ? 0.32 : 0.16;
+        const railThick = isHeavy ? 0.15 : 0.08;
+        const railZ = isHeavy ? 1.04 : 0.98;
+
+        [-railZ, railZ].forEach((z) => {
+          const sideRail = new THREE.Mesh(new THREE.BoxGeometry(10.1, railHeight, railThick), frameMat);
+          sideRail.position.set(0, 1.36, z);
+          sideRail.castShadow = true;
+          sideRail.receiveShadow = true;
+          this.conveyorRoot.add(sideRail);
+
+          // Heavy-duty adds reinforced top/bottom flange & structural gussets
+          if (isHeavy) {
+            const topFlange = new THREE.Mesh(new THREE.BoxGeometry(10.15, 0.05, 0.22), castIronMat);
+            topFlange.position.set(0, 1.53, z);
+            this.conveyorRoot.add(topFlange);
+
+            const bottomFlange = new THREE.Mesh(new THREE.BoxGeometry(10.15, 0.05, 0.22), castIronMat);
+            bottomFlange.position.set(0, 1.19, z);
+            this.conveyorRoot.add(bottomFlange);
+          }
+
+          // Side guide guard rail above belt
+          const guide = new THREE.Mesh(
+            new THREE.BoxGeometry(9.8, isHeavy ? 0.09 : 0.045, 0.04),
+            secondaryMat
+          );
+          guide.position.set(0, 1.66, z * 0.96);
+          this.conveyorRoot.add(guide);
+        });
+
+        // 2. Support Legs & Cross-Bracing
+        const legXs = isHeavy ? [-4.6, -2.3, 0, 2.3, 4.6] : [-4.5, 0, 4.5];
+        const legSize = isHeavy ? 0.18 : 0.095;
+
+        legXs.forEach((lx) => {
+          [-0.95, 0.95].forEach((lz) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(legSize, 1.28, legSize), isHeavy ? castIronMat : frameMat);
+            leg.position.set(lx, 0.64, lz);
+            leg.castShadow = true;
+            leg.receiveShadow = true;
+            this.conveyorRoot.add(leg);
+
+            // Floor mounting baseplate
+            const foot = new THREE.Mesh(
+              new THREE.BoxGeometry(isHeavy ? 0.36 : 0.2, 0.06, isHeavy ? 0.36 : 0.2),
+              castIronMat
+            );
+            foot.position.set(lx, 0.03, lz);
+            this.conveyorRoot.add(foot);
+          });
+
+          // Horizontal cross-bar between legs
+          const crossBar = new THREE.Mesh(
+            new THREE.BoxGeometry(legSize * 0.8, legSize * 0.8, 1.9),
+            isHeavy ? frameMat : secondaryMat
+          );
+          crossBar.position.set(lx, 0.45, 0);
+          this.conveyorRoot.add(crossBar);
+        });
+
+        // Heavy-duty diagonal structural trusses between legs
+        if (isHeavy) {
+          for (let i = 0; i < legXs.length - 1; i++) {
+            const midX = (legXs[i] + legXs[i + 1]) / 2;
+            const diag = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.07, 0.07), frameMat);
+            diag.position.set(midX, 0.78, 0.95);
+            diag.rotation.z = 0.26;
+            this.conveyorRoot.add(diag);
+
+            const diagBack = diag.clone();
+            diagBack.position.z = -0.95;
+            diagBack.rotation.z = -0.26;
+            this.conveyorRoot.add(diagBack);
+          }
+        }
+
+        // 3. Moving Conveyor Belt (top surface with scrolling texture)
+        const beltMat = new THREE.MeshStandardMaterial({
+          map: this.textures.belt,
+          roughness: 0.76,
+          metalness: 0.08,
+        });
+        const beltMesh = new THREE.Mesh(new THREE.BoxGeometry(9.95, 0.07, 1.82), beltMat);
+        beltMesh.position.set(0, 1.46, 0);
+        beltMesh.receiveShadow = true;
+        beltMesh.castShadow = true;
+        this.conveyorRoot.add(beltMesh);
+
+        // 4. Animated Rotating Rollers (End drive drums + Support Rollers)
+        // Heavy-Duty has dense double/twin rollers + visible bearing blocks
+        const rollerRadius = isHeavy ? 0.085 : 0.062;
+        const rollerGeo = new THREE.CylinderGeometry(rollerRadius, rollerRadius, 1.92, 14);
+        const capGeo = new THREE.BoxGeometry(0.11, 0.11, 0.06);
+
+        const rollerSpacing = isHeavy ? 0.36 : 0.68;
+        for (let x = -4.9; x <= 4.91; x += rollerSpacing) {
+          const rollerGroup = new THREE.Group();
+          rollerGroup.position.set(x, 1.38, 0);
+
+          const cyl = new THREE.Mesh(rollerGeo, rollerMat);
+          cyl.rotation.x = Math.PI / 2;
+          rollerGroup.add(cyl);
+
+          // Visual rotation notch on roller ends so spin is unmistakable
+          const notch = new THREE.Mesh(
+            new THREE.BoxGeometry(rollerRadius * 1.4, 0.025, 1.98),
+            castIronMat
+          );
+          rollerGroup.add(notch);
+
+          this.conveyorRoot.add(rollerGroup);
+          this.rollers.push(rollerGroup);
+
+          // Heavy-duty dual-row lower return rollers + pillow block bearings
+          if (isHeavy) {
+            const lowerRoller = new THREE.Group();
+            lowerRoller.position.set(x, 1.22, 0);
+            const cyl2 = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.06, 0.06, 1.86, 10),
+              secondaryMat
+            );
+            cyl2.rotation.x = Math.PI / 2;
+            lowerRoller.add(cyl2);
+            this.conveyorRoot.add(lowerRoller);
+            this.rollers.push(lowerRoller);
+
+            [-1.12, 1.12].forEach((bz) => {
+              const bearing = new THREE.Mesh(capGeo, castIronMat);
+              bearing.position.set(x, 1.38, bz);
+              this.conveyorRoot.add(bearing);
+            });
+          }
+        }
+
+        // Large drive/tail drums at X = -5.0 and +5.0
+        [-5.0, 5.0].forEach((dx) => {
+          const drum = new THREE.Group();
+          drum.position.set(dx, 1.41, 0);
+          const drumCyl = new THREE.Mesh(
+            new THREE.CylinderGeometry(isHeavy ? 0.14 : 0.11, isHeavy ? 0.14 : 0.11, 1.95, 18),
+            castIronMat
+          );
+          drumCyl.rotation.x = Math.PI / 2;
+          drum.add(drumCyl);
+          this.conveyorRoot.add(drum);
+          this.rollers.push(drum);
+        });
+
+        // 5. Lateral Coupled Drive Motor Assembly (at X = 0.75, Z = +1.52)
+        const motorGroup = new THREE.Group();
+        motorGroup.position.set(0.75, 1.26, isHeavy ? 1.56 : 1.38);
+
+        // Reinforced mounting bracket + gearbox
+        const bracket = new THREE.Mesh(
+          new THREE.BoxGeometry(isHeavy ? 0.85 : 0.52, isHeavy ? 0.22 : 0.14, isHeavy ? 0.92 : 0.62),
+          castIronMat
+        );
+        bracket.position.set(0, -0.26, -0.25);
+        bracket.castShadow = true;
+        motorGroup.add(bracket);
+
+        const gearbox = new THREE.Mesh(
+          new THREE.BoxGeometry(isHeavy ? 0.56 : 0.34, isHeavy ? 0.52 : 0.34, isHeavy ? 0.52 : 0.34),
+          castIronMat
+        );
+        gearbox.position.set(-0.34, 0, -0.22);
+        gearbox.castShadow = true;
+        motorGroup.add(gearbox);
+
+        // Drive shaft coupling into conveyor
+        const shaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(isHeavy ? 0.08 : 0.05, isHeavy ? 0.08 : 0.05, 0.55, 14),
+          rollerMat
+        );
+        shaft.rotation.x = Math.PI / 2;
+        shaft.position.set(-0.34, 0.06, -0.45);
+        motorGroup.add(shaft);
+
+        // Main Cylindrical Electric Motor Housing
+        const mRad = isHeavy ? 0.34 : 0.20;
+        const mLen = isHeavy ? 0.92 : 0.56;
+        const motorCyl = new THREE.Mesh(new THREE.CylinderGeometry(mRad, mRad, mLen, 24), motorBodyMat);
+        motorCyl.rotation.z = Math.PI / 2;
+        motorCyl.position.set(0.28, 0, 0);
+        motorCyl.castShadow = true;
+        motorGroup.add(motorCyl);
+
+        // Cooling fins around motor housing
+        const finCount = isHeavy ? 10 : 5;
+        for (let i = 0; i < finCount; i++) {
+          const fin = new THREE.Mesh(
+            new THREE.CylinderGeometry(mRad + (isHeavy ? 0.045 : 0.025), mRad + (isHeavy ? 0.045 : 0.025), 0.032, 24),
+            motorBodyMat
+          );
+          fin.rotation.z = Math.PI / 2;
+          fin.position.set(-0.08 + i * (mLen * 0.72 / finCount), 0, 0);
+          motorGroup.add(fin);
+        }
+
+        // Terminal junction box on top of motor
+        const jBox = new THREE.Mesh(
+          new THREE.BoxGeometry(isHeavy ? 0.32 : 0.2, isHeavy ? 0.18 : 0.12, isHeavy ? 0.28 : 0.18),
+          castIronMat
+        );
+        jBox.position.set(0.25, mRad + 0.06, 0);
+        motorGroup.add(jBox);
+
+        // Rotating rear cooling fan blades (visible spin cue!)
+        const fanGroup = new THREE.Group();
+        fanGroup.position.set(0.28 + mLen / 2 + 0.04, 0, 0);
+        for (let b = 0; b < 4; b++) {
+          const blade = new THREE.Mesh(
+            new THREE.BoxGeometry(0.03, mRad * 1.45, 0.07),
+            rollerMat
+          );
+          blade.rotation.x = (b * Math.PI) / 4;
+          fanGroup.add(blade);
+        }
+        motorGroup.add(fanGroup);
+        this.motorFan = fanGroup;
+
+        // Glowing Motor Status Ring + Industrial Andon Stack Light
+        const statusMat = new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          emissive: 0x10b981,
+          emissiveIntensity: 2.2,
+          roughness: 0.2,
+        });
+        this.motorStatusMaterials.push(statusMat);
+
+        const statusRing = new THREE.Mesh(
+          new THREE.TorusGeometry(mRad + 0.025, 0.032, 12, 28),
+          statusMat
+        );
+        statusRing.rotation.y = Math.PI / 2;
+        statusRing.position.set(-0.08, 0, 0);
+        motorGroup.add(statusRing);
+
+        // Vertical Andon Light Pole on motor gearbox
+        const andonPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.85, 10), rollerMat);
+        andonPole.position.set(-0.34, 0.55, -0.18);
+        motorGroup.add(andonPole);
+
+        const andonLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.26, 16), statusMat);
+        andonLamp.position.set(-0.34, 1.02, -0.18);
+        motorGroup.add(andonLamp);
+
+        // Local emissive glow point light on the motor
+        this.motorPointLight = new THREE.PointLight(0x10b981, 3.5, 6.5, 1.6);
+        this.motorPointLight.position.set(0.1, 0.9, 0.25);
+        motorGroup.add(this.motorPointLight);
+
+        this.conveyorRoot.add(motorGroup);
+      }
+
+      initParticlePools() {
+        // 3D Smoke Puffs (billboard sprites rising from broken motor)
+        for (let i = 0; i < 38; i++) {
+          const mat = new THREE.SpriteMaterial({
+            map: this.textures.smoke,
+            color: 0x2a2f3a,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+          });
+          const sprite = new THREE.Sprite(mat);
+          sprite.visible = false;
+          this.particleGroup.add(sprite);
+          this.smokeParticles.push({
+            sprite,
+            age: Math.random() * 2.0,
+            life: 1.5 + Math.random() * 1.2,
+            vel: new THREE.Vector3(),
+            active: false,
+          });
+        }
+
+        // 3D Metallic Sparks (arcing & bouncing from broken motor)
+        const sparkGeo = new THREE.BoxGeometry(0.045, 0.045, 0.14);
+        for (let i = 0; i < 42; i++) {
+          const mat = new THREE.MeshBasicMaterial({
+            color: i % 2 === 0 ? 0xfde047 : 0xf97316,
+          });
+          const mesh = new THREE.Mesh(sparkGeo, mat);
+          mesh.visible = false;
+          this.particleGroup.add(mesh);
+          this.sparkParticles.push({
+            mesh,
+            age: 0,
+            life: 0.5 + Math.random() * 0.5,
+            vel: new THREE.Vector3(),
+            active: false,
+          });
+        }
+      }
+
+      createBoxMesh(loadType) {
+        const tpl = this.boxTemplates[loadType];
+        const group = new THREE.Group();
+
+        if (tpl.isWegMotor) {
+          // Transport skid base (sits flush on conveyor rollers and allows stacking in bottleneck)
+          const skid = new THREE.Mesh(tpl.skidGeo, tpl.skidMat);
+          skid.position.y = 0.04;
+          skid.castShadow = true;
+          skid.receiveShadow = true;
+          group.add(skid);
+
+          // Cast-iron mounting feet
+          [-0.17, 0.17].forEach((fz) => {
+            const foot = new THREE.Mesh(tpl.footGeo, tpl.wegDarkMat);
+            foot.position.set(-0.02, 0.12, fz);
+            foot.castShadow = true;
+            group.add(foot);
+          });
+
+          const centerY = 0.34;
+
+          // Main WEG HGF finned stator housing (aligned along X)
+          const body = new THREE.Mesh(tpl.bodyGeo, tpl.wegBlueMat);
+          body.rotation.z = Math.PI / 2;
+          body.position.set(-0.02, centerY, 0);
+          body.castShadow = true;
+          body.receiveShadow = true;
+          group.add(body);
+
+          // Radial cooling fins around cylinder perimeter
+          const fins = tpl.finCount || 12;
+          for (let i = 0; i < fins; i++) {
+            const ang = (i / fins) * Math.PI * 2;
+            const fin = new THREE.Mesh(tpl.finGeo, tpl.wegBlueMat);
+            fin.position.set(
+              -0.02,
+              centerY + Math.cos(ang) * 0.215,
+              Math.sin(ang) * 0.215
+            );
+            fin.rotation.x = ang;
+            group.add(fin);
+          }
+
+          // Rear cooling fan cowl + rounded end cap
+          const cowl = new THREE.Mesh(tpl.cowlGeo, tpl.wegBlueMat);
+          cowl.rotation.z = Math.PI / 2;
+          cowl.position.set(-0.31, centerY, 0);
+          cowl.castShadow = true;
+          group.add(cowl);
+
+          const cowlCap = new THREE.Mesh(tpl.cowlCapGeo, tpl.grilleMat);
+          cowlCap.rotation.z = Math.PI / 2;
+          cowlCap.position.set(-0.38, centerY, 0);
+          group.add(cowlCap);
+
+          // Front drive-end shield + machined steel output shaft
+          const flange = new THREE.Mesh(tpl.flangeGeo, tpl.wegDarkMat);
+          flange.rotation.z = -Math.PI / 2;
+          flange.position.set(0.25, centerY, 0);
+          flange.castShadow = true;
+          group.add(flange);
+
+          const shaft = new THREE.Mesh(tpl.shaftGeo, tpl.shaftMat);
+          shaft.rotation.z = Math.PI / 2;
+          shaft.position.set(0.36, centerY, 0);
+          shaft.castShadow = true;
+          group.add(shaft);
+
+          // Top electrical terminal junction box (top reaches y = 0.68 for exact robot contact)
+          const jbox = new THREE.Mesh(tpl.jboxGeo, tpl.wegBlueMat);
+          jbox.position.set(0.02, 0.595, 0);
+          jbox.castShadow = true;
+          group.add(jbox);
+
+          const jboxLid = new THREE.Mesh(tpl.jboxLidGeo, tpl.wegDarkMat);
+          jboxLid.position.set(0.02, 0.665, 0);
+          group.add(jboxLid);
+
+          // Lifting eyebolt on top behind terminal box
+          const eyebolt = new THREE.Mesh(tpl.eyeboltGeo, tpl.shaftMat);
+          eyebolt.position.set(-0.18, 0.585, 0);
+          group.add(eyebolt);
+
+          // WEG HGF nameplates on both sides
+          const plateFront = new THREE.Mesh(tpl.plateGeo, tpl.plateMat);
+          plateFront.position.set(-0.02, centerY, 0.245);
+          group.add(plateFront);
+
+          const plateBack = new THREE.Mesh(tpl.plateGeo, tpl.plateMat);
+          plateBack.position.set(-0.02, centerY, -0.245);
+          plateBack.rotation.y = Math.PI;
+          group.add(plateBack);
+
+          if (tpl.scale && tpl.scale !== 1.0) {
+            group.scale.setScalar(tpl.scale);
+          }
+        } else if (tpl.pallet) {
+          const pallet = new THREE.Mesh(tpl.palletGeo, tpl.palletMat);
+          pallet.position.y = 0.07;
+          pallet.castShadow = true;
+          pallet.receiveShadow = true;
+          group.add(pallet);
+
+          const body = new THREE.Mesh(tpl.geo, tpl.mat);
+          body.position.y = 0.14 + (LOAD_SPECS[loadType].size.y - 0.14) / 2;
+          body.castShadow = true;
+          body.receiveShadow = true;
+          group.add(body);
+        } else {
+          const body = new THREE.Mesh(tpl.geo, tpl.mat);
+          body.position.y = LOAD_SPECS[loadType].size.y / 2;
+          body.castShadow = true;
+          body.receiveShadow = true;
+          group.add(body);
+        }
+
+        return group;
+      }
+
+      syncBoxes(items) {
+        const activeIds = new Set();
+
+        for (const item of items) {
+          activeIds.add(item.id);
+          let mesh = this.boxMeshes.get(item.id);
+
+          // Recreate mesh if load type changed
+          if (!mesh || mesh.userData.loadType !== item.loadType) {
+            if (mesh) this.boxGroup.remove(mesh);
+            mesh = this.createBoxMesh(item.loadType);
+            mesh.userData.loadType = item.loadType;
+            this.boxGroup.add(mesh);
+            this.boxMeshes.set(item.id, mesh);
+          }
+
+          mesh.position.set(item.x, item.y, item.z);
+          mesh.rotation.y = item.rotY || 0;
+        }
+
+        // Remove meshes for dispatched items
+        for (const [id, mesh] of this.boxMeshes.entries()) {
+          if (!activeIds.has(id)) {
+            this.boxGroup.remove(mesh);
+            this.boxMeshes.delete(id);
+          }
+        }
+      }
+
+      transitionToCamera(presetKey) {
+        const preset = CAMERA_PRESETS[presetKey];
+        if (!preset) return;
+        this.camLerp.startPos.copy(this.camera.position);
+        this.camLerp.endPos.copy(preset.position);
+        this.camLerp.startTarget.copy(this.controls.target);
+        this.camLerp.endTarget.copy(preset.target);
+        this.camLerp.progress = 0;
+        this.camLerp.active = true;
+      }
+
+      updateParticles(dt, isBroken) {
+        const originX = 0.85;
+        const originY = 1.48;
+        const originZ = 1.5;
+
+        // Smoke plumes
+        for (const p of this.smokeParticles) {
+          if (isBroken && !p.active) {
+            if (Math.random() < dt * 16) {
+              p.active = true;
+              p.age = 0;
+              p.life = 1.6 + Math.random() * 1.2;
+              p.sprite.position.set(
+                originX + (Math.random() - 0.5) * 0.45,
+                originY + Math.random() * 0.2,
+                originZ + (Math.random() - 0.5) * 0.35
+              );
+              p.vel.set(
+                (Math.random() - 0.5) * 0.45,
+                1.05 + Math.random() * 0.9,
+                (Math.random() - 0.5) * 0.45
+              );
+              p.sprite.visible = true;
+            }
+          }
+
+          if (p.active) {
+            p.age += dt;
+            const t = p.age / p.life;
+            if (t >= 1) {
+              p.active = false;
+              p.sprite.visible = false;
+            } else {
+              p.sprite.position.addScaledVector(p.vel, dt);
+              p.vel.x += (Math.random() - 0.5) * 0.35 * dt;
+              const scale = 0.45 + t * 2.1;
+              p.sprite.scale.set(scale, scale, 1);
+              p.sprite.material.opacity = Math.sin(t * Math.PI) * 0.62;
+            }
+          }
+        }
+
+        // Electric / Mechanical Sparks
+        for (const s of this.sparkParticles) {
+          if (isBroken && !s.active) {
+            if (Math.random() < dt * 28) {
+              s.active = true;
+              s.age = 0;
+              s.life = 0.45 + Math.random() * 0.55;
+              s.mesh.position.set(
+                originX + (Math.random() - 0.5) * 0.4,
+                originY + (Math.random() - 0.5) * 0.25,
+                originZ + (Math.random() - 0.5) * 0.3
+              );
+              const angle = Math.random() * Math.PI * 2;
+              const speed = 1.8 + Math.random() * 3.4;
+              s.vel.set(
+                Math.cos(angle) * speed,
+                1.8 + Math.random() * 3.2,
+                Math.sin(angle) * speed
+              );
+              s.mesh.visible = true;
+            }
+          }
+
+          if (s.active) {
+            s.age += dt;
+            if (s.age >= s.life) {
+              s.active = false;
+              s.mesh.visible = false;
+            } else {
+              s.vel.y -= 11.5 * dt; // Gravity
+              s.mesh.position.addScaledVector(s.vel, dt);
+              if (s.mesh.position.y < 0.04) {
+                s.mesh.position.y = 0.04;
+                s.vel.y *= -0.45;
+                s.vel.x *= 0.7;
+                s.vel.z *= 0.7;
+              }
+              s.mesh.lookAt(s.mesh.position.clone().add(s.vel));
+            }
+          }
+        }
+      }
+
+      updateVisuals(dt, elapsed, state) {
+        // 1. Camera smooth transition
+        if (this.camLerp.active) {
+          this.camLerp.progress = Math.min(1, this.camLerp.progress + dt / this.camLerp.duration);
+          const ease = 1 - Math.pow(1 - this.camLerp.progress, 3);
+          this.camera.position.lerpVectors(this.camLerp.startPos, this.camLerp.endPos, ease);
+          this.controls.target.lerpVectors(this.camLerp.startTarget, this.camLerp.endTarget, ease);
+          if (this.camLerp.progress >= 1) this.camLerp.active = false;
+        }
+        this.controls.update();
+
+        // 2. Belt scrolling, Rollers & Motor Fan spin
+        const visualBeltVel = state.effectiveVisualBeltSpeed;
+        if (visualBeltVel > 0.001) {
+          this.textures.belt.offset.x -= visualBeltVel * dt * 0.42;
+          const rotDelta = visualBeltVel * dt * 5.2;
+          for (const r of this.rollers) {
+            r.rotation.z -= rotDelta;
+          }
+          if (this.motorFan) {
+            this.motorFan.rotation.x += rotDelta * 2.4;
+          }
+        }
+
+        // 3. 3D Overload Trepidation / Mechanical Vibration
+        if (state.isOverloaded && !state.isBroken && state.isRunning) {
+          const severity = Math.min(1.6, (state.utilization - 1) * 0.8 + (1 - state.health / 100) * 0.85);
+          const amp = 0.012 + severity * 0.028;
+          this.conveyorRoot.position.set(
+            (Math.random() - 0.5) * amp,
+            (Math.random() - 0.5) * amp * 0.9,
+            (Math.random() - 0.5) * amp * 1.15
+          );
+          this.conveyorRoot.rotation.z = (Math.random() - 0.5) * amp * 0.3;
+        } else {
+          this.conveyorRoot.position.set(0, 0, 0);
+          this.conveyorRoot.rotation.z = 0;
+        }
+
+        // 4. Motor & Factory Beacon Status Colors
+        let motorColor = 0x10b981; // Green
+        let motorIntensity = 2.0;
+
+        if (state.isBroken) {
+          const flash = Math.sin(elapsed * 11) > 0;
+          motorColor = 0xef4444;
+          motorIntensity = flash ? 3.8 : 0.4;
+          this.alarmLight.intensity = flash ? 28 : 2;
+          this.beaconMat.color.setHex(0xef4444);
+          this.beaconMat.emissive.setHex(0xef4444);
+          this.beaconMat.emissiveIntensity = flash ? 4.2 : 0.35;
+          this.infeedLedMat.color.setHex(0xef4444);
+          this.infeedLedMat.emissive.setHex(0xef4444);
+        } else if (state.isOverloaded) {
+          const isSevere = state.health < 35;
+          const pulse = 0.65 + 0.35 * Math.sin(elapsed * (isSevere ? 10 : 5));
+          motorColor = isSevere ? 0xef4444 : 0xf59e0b;
+          motorIntensity = 2.6 * pulse;
+          this.alarmLight.intensity = isSevere ? 7 * pulse : 0;
+          this.beaconMat.color.setHex(motorColor);
+          this.beaconMat.emissive.setHex(motorColor);
+          this.beaconMat.emissiveIntensity = 2.0 * pulse;
+          this.infeedLedMat.color.setHex(0xf59e0b);
+          this.infeedLedMat.emissive.setHex(0xf59e0b);
+        } else {
+          this.alarmLight.intensity = 0;
+          this.beaconMat.color.setHex(0x10b981);
+          this.beaconMat.emissive.setHex(0x10b981);
+          this.beaconMat.emissiveIntensity = 1.4;
+          this.infeedLedMat.color.setHex(0x10b981);
+          this.infeedLedMat.emissive.setHex(0x10b981);
+        }
+
+        for (const m of this.motorStatusMaterials) {
+          m.color.setHex(motorColor);
+          m.emissive.setHex(motorColor);
+          m.emissiveIntensity = motorIntensity;
+        }
+        if (this.motorPointLight) {
+          this.motorPointLight.color.setHex(motorColor);
+          this.motorPointLight.intensity = motorIntensity * 1.7;
+        }
+
+        // Buffer zone border warning pulse when bottleneck accumulates
+        if (state.bottleneckCount > 0) {
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 8);
+          this.bufferZoneBorderMat.color.setHex(0xef4444);
+          this.bufferZoneBorderMat.emissive.setHex(0xef4444);
+          this.bufferZoneBorderMat.emissiveIntensity = 0.6 + pulse * 1.8;
+        } else {
+          this.bufferZoneBorderMat.color.setHex(0xf59e0b);
+          this.bufferZoneBorderMat.emissive.setHex(0xf59e0b);
+          this.bufferZoneBorderMat.emissiveIntensity = 0.25;
+        }
+
+        // 5. Inspection Laser Scanner & Robotic Arm Animation
+        const boxAtScanner = state.items.some((it) => it.x > 4.6 && it.x < 6.1);
+        if (this.scannerBeam) {
+          this.scannerBeam.material.opacity = boxAtScanner ? 0.55 : 0.14;
+          this.scannerBeam.material.color.setHex(boxAtScanner ? 0x34d399 : 0x38bdf8);
+        }
+
+        if (this.robot.turret) {
+          // Pick closest active box inside the robot's working envelope [5.4 .. 8.3]
+          let boxNearRobot = null;
+          let bestDist = Infinity;
+          for (const it of state.items) {
+            if (!it.queued && it.x >= 5.35 && it.x <= 8.35) {
+              const d = Math.abs(it.x - 6.7);
+              if (d < bestDist) {
+                bestDist = d;
+                boxNearRobot = it;
+              }
+            }
+          }
+
+          let desiredX = 6.7;
+          let desiredY = 2.95;
+          let desiredZ = -0.55;
+          let isTouching = false;
+
+          if (boxNearRobot) {
+            const boxH = LOAD_SPECS[boxNearRobot.loadType].size.y;
+            const contactWristY = boxNearRobot.y + boxH + this.robot.gripperDrop;
+
+            // Smooth vertical approach / contact / release profile along X
+            let lift = 0;
+            if (boxNearRobot.x < 6.0) {
+              const t = THREE.MathUtils.clamp((6.0 - boxNearRobot.x) / 0.65, 0, 1);
+              lift = t * t * 0.45;
+            } else if (boxNearRobot.x > 7.55) {
+              const t = THREE.MathUtils.clamp((boxNearRobot.x - 7.55) / 0.80, 0, 1);
+              lift = t * t * 0.45;
+            } else {
+              isTouching = true;
+            }
+
+            desiredX = boxNearRobot.x;
+            desiredY = contactWristY + lift;
+            desiredZ = boxNearRobot.z;
+          }
+
+          // Smoothly track desired wrist target in world space (faster when locked onto box)
+          const trackSpeed = isTouching ? 18 : 9;
+          const lerpAlpha = Math.min(1, dt * trackSpeed);
+          this.robot.currentTarget.x += (desiredX - this.robot.currentTarget.x) * lerpAlpha;
+          this.robot.currentTarget.y += (desiredY - this.robot.currentTarget.y) * lerpAlpha;
+          this.robot.currentTarget.z += (desiredZ - this.robot.currentTarget.z) * lerpAlpha;
+
+          // Solve exact 2-link analytical Inverse Kinematics (elbow-up)
+          const sh = this.robot.shoulderWorld;
+          const dx = this.robot.currentTarget.x - sh.x;
+          const dy = this.robot.currentTarget.y - sh.y;
+          const dz = this.robot.currentTarget.z - sh.z;
+
+          const yaw = Math.atan2(dx, dz);
+          const r = Math.hypot(dx, dz);
+          const L1 = this.robot.L1;
+          const L2 = this.robot.L2;
+          const maxReach = L1 + L2 - 0.04;
+          const minReach = Math.abs(L1 - L2) + 0.04;
+          const dist = THREE.MathUtils.clamp(Math.hypot(r, dy), minReach, maxReach);
+
+          const cosTheta2 = THREE.MathUtils.clamp((dist * dist - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1);
+          const theta2 = Math.acos(cosTheta2); // Elbow bends forward/down from raised elbow
+          const alpha = Math.atan2(r, dy);
+          const beta = Math.atan2(L2 * Math.sin(theta2), L1 + L2 * Math.cos(theta2));
+          const theta1 = alpha - beta;
+
+          this.robot.turret.rotation.y = yaw;
+          this.robot.upperArm.rotation.x = theta1;
+          this.robot.foreArm.rotation.x = theta2;
+          // Keep vacuum suction head perfectly horizontal onto the box top
+          this.robot.gripper.rotation.x = -(theta1 + theta2);
+
+          if (this.robot.ledMat) {
+            const ledHex = isTouching ? 0x10b981 : 0x38bdf8;
+            this.robot.ledMat.color.setHex(ledHex);
+            this.robot.ledMat.emissive.setHex(ledHex);
+            this.robot.ledMat.emissiveIntensity = isTouching ? 2.6 : 1.2;
+          }
+        }
+
+        // 6. Smoke & Sparks particle update
+        this.updateParticles(dt, state.isBroken);
+
+        // 7. Render frame
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      projectWorldTag(anchorKey, element) {
+        const pos = this.anchors[anchorKey].clone().project(this.camera);
+        if (pos.z > 1) {
+          element.style.opacity = '0';
+          return;
+        }
+        const x = (pos.x * 0.5 + 0.5) * this.container.clientWidth;
+        const y = (-pos.y * 0.5 + 0.5) * this.container.clientHeight;
+        element.style.left = `${x}px`;
+        element.style.top = `${y}px`;
+        element.style.opacity = '0.92';
+      }
+
+      onResize() {
+        const w = this.container.clientWidth;
+        const h = this.container.clientHeight;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h);
+      }
+    }
+
+    // =========================================================================
+    // 4. SIMULATION ENGINE (PHYSICS, DEGRADATION, BOTTLENECK & FINANCIALS)
+    // =========================================================================
+    class SimulationEngine {
+      constructor(sceneController) {
+        this.sceneController = sceneController;
+        this.equipmentId = 'standard';
+        this.loadId = 'light';
+        this.beltSpeedId = 'normal';
+        this.reset();
+      }
+
+      reset() {
+        this.isRunning = true;
+        this.timeScale = 1; // 1x or 10x
+        this.fastForwarding = false;
+        this.simulateUntilError = false;
+        this.unboundedDays = false;
+        this.fastForwardTargetDay = TARGET_DAYS;
+        this.breakdownPauseTimer = 0;
+
+        this.simulatedDays = 0;
+        this.health = 100.0;
+        this.isBroken = false;
+        this.breakdownDay = null;
+        this.downtimeDays = 0;
+
+        this.producedUnits = 0;
+        this.bottleneckUnits = 0;
+        this.productionAccumulator = 0;
+        this.bottleneckAccumulator = 0;
+
+        this.items = [];
+        this.nextItemId = 1;
+        this.spawnTimer = 0;
+
+        // Pre-populate 4 boxes along the conveyor so the line starts alive immediately
+        for (let i = 0; i < 4; i++) {
+          this.items.push({
+            id: this.nextItemId++,
+            loadType: this.loadId,
+            x: -4.2 + i * 2.55,
+            y: 1.50,
+            z: 0,
+            rotY: 0,
+            queued: false,
+          });
+        }
+        this.sceneController.syncBoxes(this.items);
+      }
+
+      setEquipment(eqId) {
+        if (!EQUIPMENT_SPECS[eqId] || this.equipmentId === eqId) return;
+        this.equipmentId = eqId;
+        this.sceneController.buildConveyorModel(eqId);
+
+        // If the previous conveyor was broken and the engineer swaps to a new unit,
+        // automatically reset health & line for clean comparative testing
+        if (this.isBroken) {
+          this.reset();
+        }
+      }
+
+      setLoad(loadId) {
+        if (!LOAD_SPECS[loadId] || this.loadId === loadId) return;
+        this.loadId = loadId;
+        // Update existing visual boxes to reflect the newly selected product immediately
+        for (const item of this.items) {
+          item.loadType = loadId;
+        }
+        this.sceneController.syncBoxes(this.items);
+      }
+
+      setBeltSpeed(speedId) {
+        if (!BELT_SPEED_SPECS[speedId] || this.beltSpeedId === speedId) return;
+        this.beltSpeedId = speedId;
+      }
+
+      triggerFastForward30() {
+        if (this.unboundedDays || this.simulatedDays >= TARGET_DAYS - 0.05) {
+          this.reset();
+        }
+        this.isRunning = true;
+        this.simulateUntilError = false;
+        this.unboundedDays = false;
+        this.fastForwarding = true;
+        this.fastForwardTargetDay = TARGET_DAYS;
+      }
+
+      triggerSimulateUntilError() {
+        if (this.isBroken) {
+          this.reset();
+        }
+        this.isRunning = true;
+        this.fastForwarding = false;
+        this.simulateUntilError = true;
+        this.unboundedDays = true;
+      }
+
+      getMetrics() {
+        const eq = EQUIPMENT_SPECS[this.equipmentId];
+        const load = LOAD_SPECS[this.loadId];
+        const beltSpec = BELT_SPEED_SPECS[this.beltSpeedId];
+        const utilization = load.weightKg / eq.capacityKg;
+        const isOverloaded = utilization > 1.0001;
+
+        // Effective conveyor speed slows under overload, scaled by selected operating belt speed
+        let loadSpeedPenalty = 1.0;
+        if (this.isBroken) {
+          loadSpeedPenalty = 0;
+        } else if (isOverloaded) {
+          loadSpeedPenalty = Math.max(0.56, 1 - (utilization - 1) * 0.22);
+        }
+
+        const speedMultiplier = this.isBroken ? 0 : beltSpec.speedFactor * loadSpeedPenalty;
+        const actualBeltMetersPerSec = eq.baseBeltSpeed * speedMultiplier;
+        const effectiveDailyUnits = this.isBroken ? 0 : eq.dailyNominalUnits * speedMultiplier;
+        const downtimeHours = this.downtimeDays * OPERATING_HOURS_PER_DAY;
+        const repairCost = this.isBroken ? eq.repairCost : 0;
+        const downtimeFinancialLoss = Math.round(downtimeHours * DOWNTIME_COST_PER_HOUR + repairCost);
+        const productionRevenue = Math.round(this.producedUnits * load.profitPerUnit);
+        const capex = eq.installCost;
+        const netBalance = productionRevenue - capex - downtimeFinancialLoss;
+
+        // Motor temperature telemetry (affected by load, health, and operating speed)
+        let motorTemp = 42;
+        if (this.isBroken) {
+          motorTemp = 128;
+        } else if (isOverloaded) {
+          motorTemp = Math.round(68 + (utilization - 1) * 28 + (100 - this.health) * 0.35 + beltSpec.tempDelta);
+        } else {
+          motorTemp = Math.round(38 + utilization * 14 + beltSpec.tempDelta);
+        }
+
+        return {
+          eq,
+          load,
+          beltSpec,
+          utilization,
+          isOverloaded,
+          speedMultiplier,
+          actualBeltMetersPerSec,
+          effectiveDailyUnits,
+          downtimeHours,
+          repairCost,
+          downtimeFinancialLoss,
+          productionRevenue,
+          capex,
+          netBalance,
+          motorTemp,
+        };
+      }
+
+      step(dt) {
+        const m = this.getMetrics();
+        const cappedDt = Math.min(dt, 0.05);
+
+        // Compute mechanical wear rate per day upfront (scales non-linearly with belt speed!)
+        let baseWearPerDay;
+        if (!m.isOverloaded) {
+          // Normal operation: minimal controlled wear (~5% to ~8% over 30 full days at 1.0x)
+          baseWearPerDay = 0.16 + m.utilization * 0.11;
+        } else {
+          // Overload operation: quadratic mechanical fatigue!
+          const excess = m.utilization - 1;
+          baseWearPerDay = 2.6 + Math.pow(excess, 1.35) * 8.6;
+        }
+        const wearPerDay = baseWearPerDay * m.beltSpec.wearFactor;
+
+        // Compute simulated day progression
+        // 1x: 10 real seconds = 1 simulated day
+        // 10x: 1 real second = 1 simulated day
+        // Fast-Forward 30d: ~5.5 real seconds for 30 days
+        // Simulate Until Error: adaptive acceleration to reach 0% integrity smoothly (~4-5s)
+        let daysPerSec = 0;
+        let visualSpeedScale = 1;
+
+        const canAdvance = this.isRunning && (this.unboundedDays || this.simulatedDays < TARGET_DAYS);
+
+        if (canAdvance) {
+          if (this.simulateUntilError && !this.isBroken) {
+            const estDaysLeft = this.health / Math.max(wearPerDay, 0.05);
+            const slowNearEnd = this.health < 18 ? Math.max(0.28, this.health / 18) : 1.0;
+            daysPerSec = Math.max(2.2, (estDaysLeft / 3.2) * slowNearEnd);
+            visualSpeedScale = 3.2;
+          } else if (this.fastForwarding) {
+            if (this.breakdownPauseTimer > 0) {
+              this.breakdownPauseTimer -= cappedDt;
+              daysPerSec = 0.6; // Dramatic slowdown right when breakdown erupts!
+              visualSpeedScale = 1.4;
+            } else {
+              daysPerSec = 5.8;
+              visualSpeedScale = 3.2;
+            }
+          } else {
+            daysPerSec = 0.1 * this.timeScale;
+            visualSpeedScale = this.timeScale === 10 ? 2.4 : 1.0;
+          }
+
+          let deltaDays = daysPerSec * cappedDt;
+          if (!this.unboundedDays) {
+            deltaDays = Math.min(deltaDays, TARGET_DAYS - this.simulatedDays);
+          }
+
+          // In "Until Error" mode, stop precisely on the exact day health hits 0%
+          if (this.simulateUntilError && !this.isBroken && wearPerDay > 0) {
+            const exactDaysToZero = this.health / wearPerDay;
+            if (deltaDays >= exactDaysToZero) {
+              deltaDays = exactDaysToZero;
+            }
+          }
+
+          this.simulatedDays += deltaDays;
+
+          // 1. Health / Mechanical Fatigue Physics
+          if (!this.isBroken) {
+            this.health = Math.max(0, this.health - wearPerDay * deltaDays);
+
+            // Production accumulation while running
+            this.productionAccumulator += m.effectiveDailyUnits * deltaDays;
+            const wholeProduced = Math.floor(this.productionAccumulator);
+            if (wholeProduced > 0) {
+              this.producedUnits += wholeProduced;
+              this.productionAccumulator -= wholeProduced;
+            }
+
+            // Trigger Critical Failure at 0% Integrity!
+            if (this.health <= 0.0001) {
+              this.health = 0;
+              this.isBroken = true;
+              this.breakdownDay = this.simulatedDays;
+              if (this.simulateUntilError) {
+                // Exit fast acceleration and stay live at 1x so smoke, sparks & bottleneck visibly build up
+                this.simulateUntilError = false;
+                this.timeScale = 1;
+              } else if (this.fastForwarding) {
+                this.breakdownPauseTimer = 1.35; // Let presenter witness the failure flash & smoke
+              }
+            }
+          } else {
+            // Broken state: accrue downtime & bottleneck queue
+            this.downtimeDays += deltaDays;
+            this.bottleneckAccumulator += m.eq.dailyNominalUnits * 0.72 * deltaDays;
+            const wholeQueued = Math.floor(this.bottleneckAccumulator);
+            if (wholeQueued > 0) {
+              this.bottleneckUnits += wholeQueued;
+              this.bottleneckAccumulator -= wholeQueued;
+            }
+          }
+
+          if (!this.unboundedDays && this.simulatedDays >= TARGET_DAYS) {
+            this.simulatedDays = TARGET_DAYS;
+            this.fastForwarding = false;
+            this.isRunning = false;
+          }
+        }
+
+        // 2. Physical 3D Box Motion & Visual Bottleneck Stacking
+        const effectiveVisualBeltSpeed =
+          this.isRunning && !this.isBroken
+            ? m.eq.baseBeltSpeed * m.speedMultiplier * visualSpeedScale
+            : 0;
+
+        this.updateVisualBoxes(cappedDt, effectiveVisualBeltSpeed, visualSpeedScale, m);
+
+        return {
+          ...m,
+          isRunning: this.isRunning,
+          isBroken: this.isBroken,
+          health: this.health,
+          simulatedDays: this.simulatedDays,
+          producedUnits: this.producedUnits,
+          bottleneckCount: this.bottleneckUnits,
+          effectiveVisualBeltSpeed,
+          items: this.items,
+        };
+      }
+
+      updateVisualBoxes(dt, beltSpeed, visualSpeedScale, m) {
+        const loadSize = m.load.size;
+        const minSpacing = loadSize.x + 0.42;
+
+        // Spawn incoming boxes at the infeed buffer entry (cadence follows belt operating speed)
+        if (this.isRunning) {
+          this.spawnTimer += dt * visualSpeedScale;
+          const spawnInterval = this.isBroken ? 0.58 : 1.18 / m.beltSpec.speedFactor;
+
+          if (this.spawnTimer >= spawnInterval) {
+            this.spawnTimer = 0;
+
+            if (!this.isBroken) {
+              // Check room at entry of conveyor
+              const blockedAtStart = this.items.some((it) => !it.queued && it.x < -5.2 + minSpacing);
+              if (!blockedAtStart) {
+                this.items.push({
+                  id: this.nextItemId++,
+                  loadType: this.loadId,
+                  x: -6.4,
+                  y: 1.50,
+                  z: 0,
+                  rotY: 0,
+                  queued: false,
+                });
+              }
+            } else {
+              // Broken! Visibly queue & stack boxes in the Buffer / Accumulation Zone
+              const queuedItems = this.items.filter((it) => it.queued);
+              const maxVisualQueued = 24; // Cap 3D meshes to keep 60fps crisp while visually dramatic
+              if (queuedItems.length < maxVisualQueued) {
+                const idx = queuedItems.length;
+                const cols = 4; // Along X from -6.1 back to -10.8
+                const rows = 2; // Side-by-side Z rows in buffer zone
+                const layer = Math.floor(idx / (cols * rows));
+                const rem = idx % (cols * rows);
+                const col = rem % cols;
+                const row = Math.floor(rem / cols);
+
+                const slotX = -6.05 - col * (loadSize.x + 0.16);
+                const slotZ = (row === 0 ? -0.58 : 0.58) + (Math.random() - 0.5) * 0.08;
+                const slotY = 1.44 + layer * (loadSize.y + 0.02);
+
+                this.items.push({
+                  id: this.nextItemId++,
+                  loadType: this.loadId,
+                  x: -11.6,
+                  y: slotY,
+                  z: slotZ,
+                  targetX: slotX,
+                  rotY: (Math.random() - 0.5) * 0.16,
+                  queued: true,
+                });
+              }
+            }
+          }
+        }
+
+        // Advance active boxes
+        const remaining = [];
+        for (const item of this.items) {
+          if (item.queued) {
+            // Slide into buffer accumulation stack
+            if (item.x < item.targetX) {
+              item.x = Math.min(item.targetX, item.x + 3.8 * dt);
+            }
+            remaining.push(item);
+          } else {
+            // Move along main conveyor & outbound table when running
+            if (beltSpeed > 0) {
+              item.x += beltSpeed * dt;
+            }
+            if (item.x < 10.9) {
+              remaining.push(item);
+            }
+          }
+        }
+
+        this.items = remaining;
+        this.sceneController.syncBoxes(this.items);
+      }
+    }
+
+    // =========================================================================
+    // 5. SCADA HUD & USER INTERACTION CONTROLLER
+    // =========================================================================
+    const brlFormatter = new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      maximumFractionDigits: 0,
+    });
+
+    function formatBRL(val, showPlus = false) {
+      const formatted = brlFormatter.format(Math.abs(val));
+      if (val < 0) return `-${formatted}`;
+      if (val > 0 && showPlus) return `+${formatted}`;
+      return formatted;
+    }
+
+    class HUDController {
+      constructor(engine, sceneController) {
+        this.engine = engine;
+        this.sceneController = sceneController;
+
+        // Cache DOM refs
+        this.el = {
+          alarmVignette: document.getElementById('alarm-vignette'),
+          speedReadout: document.getElementById('sim-speed-readout'),
+          topPill: document.getElementById('top-system-pill'),
+          topPillText: document.getElementById('top-system-pill-text'),
+
+          kpiDays: document.getElementById('kpi-days'),
+          kpiHours: document.getElementById('kpi-hours'),
+          barDays: document.getElementById('bar-days'),
+
+          kpiHealth: document.getElementById('kpi-health'),
+          kpiHealthBadge: document.getElementById('kpi-health-badge'),
+          kpiMotorTemp: document.getElementById('kpi-motor-temp'),
+          barHealth: document.getElementById('bar-health'),
+
+          kpiUtilMain: document.getElementById('kpi-util-main'),
+          kpiUtilPct: document.getElementById('kpi-util-pct'),
+          kpiUtilBadge: document.getElementById('kpi-util-badge'),
+          barUtil: document.getElementById('bar-util'),
+
+          kpiProduced: document.getElementById('kpi-produced'),
+          kpiThroughput: document.getElementById('kpi-throughput'),
+          kpiCycleInfo: document.getElementById('kpi-cycle-info'),
+
+          cardBottleneck: document.getElementById('card-bottleneck'),
+          kpiBottleneck: document.getElementById('kpi-bottleneck'),
+          kpiDowntimeHours: document.getElementById('kpi-downtime-hours'),
+          kpiBottleneckStatus: document.getElementById('kpi-bottleneck-status'),
+
+          finCapex: document.getElementById('fin-capex'),
+          finRevenue: document.getElementById('fin-revenue'),
+          finLoss: document.getElementById('fin-loss'),
+          finNet: document.getElementById('fin-net'),
+
+          failureAlert: document.getElementById('failure-alert'),
+          failureDesc: document.getElementById('failure-desc'),
+
+          btnPlayPause: document.getElementById('btn-play-pause'),
+          btnSpeed1x: document.getElementById('btn-speed-1x'),
+          btnSpeed10x: document.getElementById('btn-speed-10x'),
+          btnFast30: document.getElementById('btn-fast-30'),
+          btnUntilError: document.getElementById('btn-until-error'),
+          btnReset: document.getElementById('btn-reset'),
+
+          tagBuffer: document.getElementById('tag-buffer'),
+          tagMotor: document.getElementById('tag-motor'),
+          tagStation: document.getElementById('tag-station'),
+        };
+
+        this.bindEvents();
+      }
+
+      bindEvents() {
+        // Equipment cards
+        document.querySelectorAll('[data-eq]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const eqId = btn.dataset.eq;
+            this.engine.setEquipment(eqId);
+            document.querySelectorAll('[data-eq]').forEach((b) => b.classList.toggle('active', b.dataset.eq === eqId));
+          });
+        });
+
+        // Load cards
+        document.querySelectorAll('[data-load]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const loadId = btn.dataset.load;
+            this.engine.setLoad(loadId);
+            document.querySelectorAll('[data-load]').forEach((b) => b.classList.toggle('active', b.dataset.load === loadId));
+          });
+        });
+
+        // Conveyor operating belt speed buttons
+        document.querySelectorAll('[data-belt-speed]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const speedId = btn.dataset.beltSpeed;
+            this.engine.setBeltSpeed(speedId);
+            document.querySelectorAll('[data-belt-speed]').forEach((b) => b.classList.toggle('active', b.dataset.beltSpeed === speedId));
+          });
+        });
+
+        // Play / Pause
+        this.el.btnPlayPause.addEventListener('click', () => {
+          if (!this.engine.unboundedDays && this.engine.simulatedDays >= TARGET_DAYS) {
+            this.engine.reset();
+          } else {
+            this.engine.isRunning = !this.engine.isRunning;
+            if (!this.engine.isRunning) {
+              this.engine.fastForwarding = false;
+              this.engine.simulateUntilError = false;
+            }
+          }
+        });
+
+        // Speed 1x & 10x
+        this.el.btnSpeed1x.addEventListener('click', () => {
+          this.engine.fastForwarding = false;
+          this.engine.simulateUntilError = false;
+          this.engine.timeScale = 1;
+          this.engine.isRunning = true;
+        });
+
+        this.el.btnSpeed10x.addEventListener('click', () => {
+          this.engine.fastForwarding = false;
+          this.engine.simulateUntilError = false;
+          this.engine.timeScale = 10;
+          this.engine.isRunning = true;
+        });
+
+        // Fast-Forward +30 Days
+        this.el.btnFast30.addEventListener('click', () => {
+          this.engine.triggerFastForward30();
+        });
+
+        // Simulate Until Error (Breakdown)
+        this.el.btnUntilError.addEventListener('click', () => {
+          this.engine.triggerSimulateUntilError();
+        });
+
+        // Reset
+        this.el.btnReset.addEventListener('click', () => {
+          this.engine.reset();
+        });
+
+        // Camera Presets
+        const selectCamera = (camKey) => {
+          this.sceneController.transitionToCamera(camKey);
+          document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b.dataset.cam === camKey));
+        };
+
+        document.querySelectorAll('[data-cam]').forEach((btn) => {
+          btn.addEventListener('click', () => selectCamera(btn.dataset.cam));
+        });
+
+        // Alert quick action buttons
+        document.getElementById('btn-alert-upgrade').addEventListener('click', () => {
+          this.engine.setEquipment('heavy');
+          document.querySelectorAll('[data-eq]').forEach((b) => b.classList.toggle('active', b.dataset.eq === 'heavy'));
+          selectCamera('iso');
+        });
+
+        document.getElementById('btn-alert-bottleneck').addEventListener('click', () => {
+          selectCamera('bottleneck');
+        });
+
+        // Layout scale & HUD visibility controls
+        const btnLayoutMenu = document.getElementById('btn-layout-menu');
+        const layoutPopover = document.getElementById('layout-popover');
+        const rangeScale = document.getElementById('range-layout-scale');
+        const badgeScale = document.getElementById('layout-scale-badge');
+        const popScaleVal = document.getElementById('pop-scale-val');
+        const btnToggleHud = document.getElementById('btn-toggle-hud');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+
+        const applyLayoutScale = (scaleNum) => {
+          const clamped = Math.min(1.25, Math.max(0.7, scaleNum));
+          const pct = Math.round(clamped * 100);
+          document.documentElement.style.setProperty('--hud-scale', clamped.toFixed(2));
+          rangeScale.value = String(pct);
+          badgeScale.textContent = `${pct}%`;
+          popScaleVal.textContent = `${pct}%`;
+          document.querySelectorAll('[data-scale]').forEach((b) => {
+            b.classList.toggle('active', Math.abs(parseFloat(b.dataset.scale) - clamped) < 0.01);
+          });
+          try {
+            localStorage.setItem('digitalTwinHudScale', clamped.toFixed(2));
+          } catch (_) {}
+        };
+
+        // Restore persisted scale if available
+        try {
+          const saved = parseFloat(localStorage.getItem('digitalTwinHudScale'));
+          if (!Number.isNaN(saved)) applyLayoutScale(saved);
+        } catch (_) {}
+
+        btnLayoutMenu.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = layoutPopover.classList.toggle('open');
+          btnLayoutMenu.classList.toggle('open', open);
+        });
+
+        layoutPopover.addEventListener('click', (e) => e.stopPropagation());
+
+        document.addEventListener('click', () => {
+          layoutPopover.classList.remove('open');
+          btnLayoutMenu.classList.remove('open');
+        });
+
+        document.querySelectorAll('[data-scale]').forEach((btn) => {
+          btn.addEventListener('click', () => applyLayoutScale(parseFloat(btn.dataset.scale)));
+        });
+
+        rangeScale.addEventListener('input', () => {
+          applyLayoutScale(parseInt(rangeScale.value, 10) / 100);
+        });
+
+        const toggleHudVisibility = () => {
+          const hidden = document.body.classList.toggle('hud-hidden');
+          btnToggleHud.textContent = hidden ? '👁 Mostrar HUD' : '👁 Ocultar HUD';
+          btnToggleHud.classList.toggle('active', hidden);
+        };
+
+        btnToggleHud.addEventListener('click', toggleHudVisibility);
+
+        btnFullscreen.addEventListener('click', () => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+          } else {
+            document.exitFullscreen?.().catch(() => {});
+          }
+        });
+
+        document.addEventListener('fullscreenchange', () => {
+          const isFs = Boolean(document.fullscreenElement);
+          btnFullscreen.textContent = isFs ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
+          btnFullscreen.classList.toggle('active', isFs);
+        });
+
+        // Sketchfab WEG CAD 3D Modal (lazy-loads iframe to keep main 3D factory at 60 FPS)
+        const sketchfabModal = document.getElementById('sketchfab-modal');
+        const sketchfabIframe = document.getElementById('sketchfab-iframe');
+        const sketchfabTitle = document.getElementById('sketchfab-title');
+        const sketchfabBadge = document.getElementById('sketchfab-badge');
+        const sketchfabCredit = document.getElementById('sketchfab-credit');
+        const btnOpenSketchfab30 = document.getElementById('btn-open-sketchfab-30');
+        const btnOpenSketchfab50 = document.getElementById('btn-open-sketchfab-50');
+        const btnCloseSketchfab = document.getElementById('btn-close-sketchfab');
+
+        const SKETCHFAB_MODELS = {
+          weg30: {
+            title: '⚡ WEG Motor Compacto',
+            badge: '30 KG • CAD 3D SKETCHFAB',
+            iframeTitle: 'WEG Motor',
+            embedUrl: 'https://sketchfab.com/models/ccf1040d1e1a4d77a4088ce0d76ff8e0/embed',
+            creditHtml:
+              '<a href="https://sketchfab.com/3d-models/weg-motor-ccf1040d1e1a4d77a4088ce0d76ff8e0" target="_blank" rel="nofollow">WEG Motor</a> ' +
+              'by <a href="https://sketchfab.com/paulojacomelli" target="_blank" rel="nofollow">Paulo Jacomelli</a> ' +
+              'on <a href="https://sketchfab.com" target="_blank" rel="nofollow">Sketchfab</a>',
+          },
+          weg50: {
+            title: '⚙️ Motor de Indução Trifásico HGF WEG',
+            badge: '50 KG • CAD 3D SKETCHFAB',
+            iframeTitle: 'Motores de indução trifásicos HGF WEG',
+            embedUrl: 'https://sketchfab.com/models/c53896f44ec64542999a930085576ad0/embed',
+            creditHtml:
+              '<a href="https://sketchfab.com/3d-models/motores-de-inducao-trifasicos-hgf-weg-c53896f44ec64542999a930085576ad0" target="_blank" rel="nofollow">Motores de indução trifásicos HGF WEG</a> ' +
+              'by <a href="https://sketchfab.com/logisticainhaus23" target="_blank" rel="nofollow">logisticainhaus23</a> ' +
+              'on <a href="https://sketchfab.com" target="_blank" rel="nofollow">Sketchfab</a>',
+          },
+        };
+
+        const openSketchfabModal = (modelKey) => {
+          const m = SKETCHFAB_MODELS[modelKey];
+          if (!m) return;
+          sketchfabTitle.textContent = m.title;
+          sketchfabBadge.textContent = m.badge;
+          sketchfabIframe.title = m.iframeTitle;
+          sketchfabIframe.src = m.embedUrl;
+          sketchfabCredit.innerHTML = m.creditHtml;
+          sketchfabModal.classList.add('open');
+        };
+
+        const closeSketchfabModal = () => {
+          sketchfabModal.classList.remove('open');
+          sketchfabIframe.src = '';
+        };
+
+        btnOpenSketchfab30.addEventListener('click', () => openSketchfabModal('weg30'));
+        btnOpenSketchfab50.addEventListener('click', () => openSketchfabModal('weg50'));
+        btnCloseSketchfab.addEventListener('click', closeSketchfabModal);
+        sketchfabModal.addEventListener('click', (e) => {
+          if (e.target === sketchfabModal) closeSketchfabModal();
+        });
+
+        // Keyboard shortcuts for smooth projector presentations (1, 2, 3, H, Space, Esc)
+        window.addEventListener('keydown', (e) => {
+          if (e.key === '1') selectCamera('iso');
+          if (e.key === '2') selectCamera('motor');
+          if (e.key === '3') selectCamera('bottleneck');
+          if (e.key === 'h' || e.key === 'H') toggleHudVisibility();
+          if (e.key === 'Escape') {
+            layoutPopover.classList.remove('open');
+            btnLayoutMenu.classList.remove('open');
+            closeSketchfabModal();
+          }
+          if (e.code === 'Space' && e.target === document.body) {
+            e.preventDefault();
+            this.engine.isRunning = !this.engine.isRunning;
+          }
+        });
+      }
+
+      update(state) {
+        const dayInt = Math.floor(state.simulatedDays);
+        const totalHours = Math.round(state.simulatedDays * 24);
+        const dayPct = (state.simulatedDays / TARGET_DAYS) * 100;
+
+        // Days KPI
+        this.el.kpiDays.textContent = `Dia ${dayInt}`;
+        this.el.kpiHours.textContent =
+          this.engine.unboundedDays || state.simulatedDays > TARGET_DAYS
+            ? `${totalHours.toLocaleString('pt-BR')}h (Até Falha)`
+            : `${totalHours}h / 720h`;
+        this.el.barDays.style.width = `${Math.min(100, dayPct).toFixed(1)}%`;
+
+        // Health KPI
+        this.el.kpiHealth.textContent = `${state.health.toFixed(1)}%`;
+        this.el.kpiMotorTemp.textContent = `Motor: ${state.motorTemp} °C`;
+        this.el.barHealth.style.width = `${state.health.toFixed(1)}%`;
+
+        let healthClass = 'ok';
+        let healthText = 'Operacional';
+        let pillClass = 'ok';
+        let pillText = 'OPERACIONAL';
+
+        if (state.isBroken) {
+          healthClass = 'crit';
+          healthText = 'Quebrada';
+          pillClass = 'crit';
+          pillText = 'FALHA CRÍTICA';
+        } else if (state.isOverloaded) {
+          healthClass = state.health < 35 ? 'crit' : 'warn';
+          healthText = state.health < 35 ? 'Fadiga Severa' : 'Sobrecarga / Fadiga';
+          pillClass = healthClass;
+          pillText = 'SOBRECARGA';
+        }
+
+        this.el.barHealth.className = `progress-fill ${healthClass}`;
+        this.el.kpiHealthBadge.className = `status-badge ${healthClass}`;
+        this.el.kpiHealthBadge.textContent = healthText;
+
+        this.el.topPill.className = `system-pill ${pillClass}`;
+        this.el.topPillText.textContent = pillText;
+        this.el.alarmVignette.classList.toggle('active', state.isBroken);
+
+        // Utilization KPI
+        const utilPct = Math.round(state.utilization * 100);
+        this.el.kpiUtilMain.textContent = `${state.load.weightKg} kg / ${state.eq.capacityKg} kg`;
+
+        if (state.isOverloaded) {
+          this.el.kpiUtilPct.textContent = `${utilPct}% — SOBRECARGA!`;
+          this.el.kpiUtilBadge.textContent = 'SOBRECARGA!';
+          this.el.kpiUtilBadge.className = 'status-badge crit';
+          this.el.barUtil.className = 'progress-fill crit';
+          this.el.barUtil.style.width = '100%';
+        } else {
+          const label = utilPct === 100 ? 'LIMITE NOMINAL' : utilPct >= 75 ? 'ALTA EFICIÊNCIA' : 'IDEAL';
+          this.el.kpiUtilPct.textContent = `${utilPct}% — ${label}`;
+          this.el.kpiUtilBadge.textContent = label;
+          this.el.kpiUtilBadge.className = `status-badge ${utilPct === 100 ? 'warn' : 'ok'}`;
+          this.el.barUtil.className = `progress-fill ${utilPct === 100 ? 'warn' : 'ok'}`;
+          this.el.barUtil.style.width = `${Math.min(100, utilPct)}%`;
+        }
+
+        // Production & Bottleneck Dock
+        this.el.kpiProduced.textContent = state.producedUnits.toLocaleString('pt-BR');
+        this.el.kpiThroughput.textContent = `${Math.round(state.effectiveDailyUnits)} un/dia`;
+        this.el.kpiCycleInfo.textContent = state.isBroken
+          ? 'Produção interrompida (0.0 m/s)'
+          : state.isOverloaded
+            ? `${state.actualBeltMetersPerSec.toFixed(1)} m/s • Reduzida por sobrecarga`
+            : `${state.actualBeltMetersPerSec.toFixed(1)} m/s • Esteira ${state.beltSpec.label}`;
+
+        this.el.kpiBottleneck.textContent = state.bottleneckCount.toLocaleString('pt-BR');
+        this.el.kpiDowntimeHours.textContent = `${Math.round(state.downtimeHours)}h paradas`;
+        const hasBottleneck = state.bottleneckCount > 0 || state.isBroken;
+        this.el.cardBottleneck.classList.toggle('bottleneck-alert', hasBottleneck);
+        this.el.kpiBottleneck.className = `dock-big ${hasBottleneck ? 'red' : 'muted'}`;
+        this.el.kpiBottleneckStatus.textContent = hasBottleneck
+          ? 'GARGALO ATIVO NA ENTRADA'
+          : 'Entrada desobstruída';
+
+        // Financial Balance
+        this.el.finCapex.textContent = formatBRL(-state.capex);
+        this.el.finRevenue.textContent = formatBRL(state.productionRevenue, true);
+        this.el.finLoss.textContent = state.downtimeFinancialLoss > 0
+          ? formatBRL(-state.downtimeFinancialLoss)
+          : 'R$ 0';
+        this.el.finLoss.className = `fin-item-val ${state.downtimeFinancialLoss > 0 ? 'neg' : ''}`;
+
+        this.el.finNet.textContent = formatBRL(state.netBalance, true);
+        this.el.finNet.className = `dock-big ${
+          state.netBalance > 0 ? 'green' : state.netBalance < -state.capex ? 'red' : 'amber'
+        }`;
+
+        // Critical Failure Overlay
+        this.el.failureAlert.classList.toggle('visible', state.isBroken);
+        if (state.isBroken) {
+          const bDay = this.engine.breakdownDay !== null ? this.engine.breakdownDay.toFixed(1) : '0';
+          const causeText = state.isOverloaded
+            ? `Quebra estrutural por sobrecarga no <strong>Dia ${bDay}</strong> (${state.load.weightKg} kg em esteira de ${state.eq.capacityKg} kg).`
+            : `Fim de vida útil por desgaste natural no <strong>Dia ${bDay}</strong> (${state.load.weightKg} kg dentro da capacidade de ${state.eq.capacityKg} kg).`;
+          this.el.failureDesc.innerHTML =
+            `${causeText} Manutenção corretiva (<strong>${formatBRL(state.repairCost)}</strong>) + parada (<strong>${Math.round(state.downtimeHours)}h</strong>) = ` +
+            `Prejuízo de <strong>${formatBRL(state.downtimeFinancialLoss)}</strong>.`;
+        }
+
+        // Control button active states
+        this.el.btnPlayPause.textContent = this.engine.isRunning ? '⏸ Pausar' : '▶ Play';
+        this.el.btnSpeed1x.classList.toggle('active', !this.engine.fastForwarding && !this.engine.simulateUntilError && this.engine.timeScale === 1);
+        this.el.btnSpeed10x.classList.toggle('active', !this.engine.fastForwarding && !this.engine.simulateUntilError && this.engine.timeScale === 10);
+        this.el.btnFast30.classList.toggle('running', this.engine.fastForwarding);
+        this.el.btnFast30.textContent = this.engine.fastForwarding
+          ? '⚡ Acelerando até o Dia 30...'
+          : '⚡ Simular +30 Dias (Fast-Forward)';
+
+        this.el.btnUntilError.classList.toggle('running', this.engine.simulateUntilError);
+        this.el.btnUntilError.textContent = this.engine.simulateUntilError
+          ? '💥 Acelerando até a Quebra...'
+          : '💥 Simular até dar Erro (Quebra)';
+
+        this.el.speedReadout.textContent = this.engine.simulateUntilError
+          ? 'MODO: ATÉ A FALHA'
+          : this.engine.fastForwarding
+            ? 'MODO: FAST-FORWARD 30D'
+            : !this.engine.isRunning
+              ? 'PAUSADO'
+              : `VEL: ${this.engine.timeScale}x`;
+
+        // 3D Projected World Labels
+        this.sceneController.projectWorldTag('buffer', this.el.tagBuffer);
+        this.sceneController.projectWorldTag('motor', this.el.tagMotor);
+        this.sceneController.projectWorldTag('station', this.el.tagStation);
+
+        this.el.tagBuffer.classList.toggle('danger', state.bottleneckCount > 0);
+        this.el.tagBuffer.textContent =
+          state.bottleneckCount > 0
+            ? `🚧 GARGALO: ${state.bottleneckCount} UN RETIDAS`
+            : 'BUFFER / ENTRADA';
+
+        this.el.tagMotor.classList.toggle('danger', state.isBroken);
+        this.el.tagMotor.textContent = state.isBroken
+          ? '🔥 MOTOR EM FALHA CRÍTICA'
+          : state.isOverloaded
+            ? `⚠ MOTOR SOBRECARGA (${state.motorTemp}°C)`
+            : `MOTOR ${state.eq.id === 'heavy' ? 'HEAVY-DUTY' : 'STANDARD'} (${state.motorTemp}°C)`;
+      }
+    }
+
+    // =========================================================================
+    // 6. BOOTSTRAP & MAIN LOOP
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const sceneController = new DigitalTwinScene(container);
+    const engine = new SimulationEngine(sceneController);
+    const hud = new HUDController(engine, sceneController);
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      const elapsed = clock.getElapsedTime();
+
+      const simState = engine.step(dt);
+      sceneController.updateVisuals(dt, elapsed, simState);
+      hud.update(simState);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
