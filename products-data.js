@@ -1,6 +1,7 @@
 /**
  * KLIVIM — Catálogo Estático de Produtos Industriais e Modelos 3D (Three.js)
- * Compartilhado entre a simulação (index.html) e o módulo WebAR (ar.html).
+ * Suporta modelos procedurais detalhados, arquivos .glb/.gltf (Blender/Tinkercad/Spline)
+ * e destaque de falha diretamente na peça defeituosa do modelo.
  */
 (function (global) {
   'use strict';
@@ -15,8 +16,8 @@
       status: 'OK',
       fault: null,
       modelType: 'motor_w22',
-      sketchfabId: 'ccf1040d1e1a4d77a4088ce0d76ff8e0',
-      glbUrl: null
+      glbUrl: null,
+      sketchfabId: null
     },
     {
       code: 'KL-102',
@@ -27,10 +28,13 @@
       status: 'FALHA',
       fault: {
         title: 'Superaquecimento no Mancal Traseiro',
-        description: 'Temperatura acima de 95°C detectada na tampa traseira do motor.',
-        position: [-0.36, 0.24, 0.0]
+        description: 'Temperatura acima de 95°C detectada na tampa traseira e mancal do motor.',
+        partName: 'rear_bearing_cover',
+        position: [-0.42, 0.28, 0.0]
       },
-      modelType: 'motor_hgf'
+      modelType: 'motor_hgf',
+      glbUrl: null,
+      sketchfabId: null
     },
     {
       code: 'KL-103',
@@ -40,11 +44,14 @@
       weightKg: 18,
       status: 'FALHA',
       fault: {
-        title: 'Trinca por Fadiga no Rasgo',
-        description: 'Microfissura identificada na região central do eixo de acoplamento.',
-        position: [0.12, 0.16, 0.08]
+        title: 'Trinca por Fadiga no Rasgo de Chaveta',
+        description: 'Microfissura identificada no alojamento da chaveta e colar de acoplamento.',
+        partName: 'keyway_section',
+        position: [0.16, 0.24, 0.0]
       },
-      modelType: 'shaft'
+      modelType: 'shaft',
+      glbUrl: null,
+      sketchfabId: null
     },
     {
       code: 'KL-104',
@@ -54,7 +61,9 @@
       weightKg: 12,
       status: 'OK',
       fault: null,
-      modelType: 'gear'
+      modelType: 'gear',
+      glbUrl: null,
+      sketchfabId: null
     },
     {
       code: 'KL-105',
@@ -64,11 +73,14 @@
       weightKg: 120,
       status: 'FALHA',
       fault: {
-        title: 'Deformação na Base de Apoio',
-        description: 'Empenamento lateral no skid metálico de sustentação.',
-        position: [0.32, 0.08, 0.24]
+        title: 'Deformação na Longarina da Base',
+        description: 'Empenamento estrutural detectado na longarina frontal do skid metálico.',
+        partName: 'base_skid_rail',
+        position: [0.0, 0.06, 0.28]
       },
-      modelType: 'heavy_module'
+      modelType: 'heavy_module',
+      glbUrl: null,
+      sketchfabId: null
     }
   ];
 
@@ -78,46 +90,112 @@
     return PRODUCT_CATALOG.find(item => item.code.toUpperCase() === normalized || item.id.toUpperCase() === normalized) || null;
   }
 
+  function tagPart(meshOrGroup, partName) {
+    meshOrGroup.userData.partName = partName;
+    meshOrGroup.traverse(child => {
+      if (child.isMesh) {
+        child.userData.partName = partName;
+      }
+    });
+    return meshOrGroup;
+  }
+
   function createMotorMesh(THREE, bodyColor, accentColor, scale) {
     const group = new THREE.Group();
-    const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.4, metalness: 0.65 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.7 });
-    const shaftMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.9 });
 
-    // Carcaça cilíndrica
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.62, 24), bodyMat);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.34, metalness: 0.62 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.72 });
+    const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.16, metalness: 0.95 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.36, metalness: 0.55 });
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.85 });
+
+    // Carcaça cilíndrica principal
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.56, 32), bodyMat);
     body.rotation.z = Math.PI / 2;
-    body.position.y = 0.26;
+    body.position.y = 0.28;
     group.add(body);
 
-    // Aletas de refrigeração
-    for (let i = -3; i <= 3; i++) {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.02, 0.52), bodyMat);
-      fin.position.set(0, 0.26 + i * 0.055, 0);
+    // Aletas radiais de refrigeração ao redor da carcaça
+    const finCount = 16;
+    for (let i = 0; i < finCount; i++) {
+      const angle = (i / finCount) * Math.PI * 2;
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.016, 0.045), bodyMat);
+      fin.position.set(
+        0,
+        0.28 + Math.sin(angle) * 0.245,
+        Math.cos(angle) * 0.245
+      );
+      fin.rotation.x = -angle;
       group.add(fin);
     }
 
-    // Caixa de ligação superior
-    const terminalBox = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.45, metalness: 0.5 }));
-    terminalBox.position.set(0.04, 0.52, 0);
+    // Flange dianteiro (lado do eixo)
+    const frontBell = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.18, 0.11, 32), bodyMat);
+    frontBell.rotation.z = -Math.PI / 2;
+    frontBell.position.set(0.33, 0.28, 0);
+    group.add(frontBell);
+
+    // Tampa traseira (defletora de ventilação) — peça identificável para falha
+    const rearGroup = new THREE.Group();
+    const fanCover = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.16, 32), darkMat.clone());
+    fanCover.rotation.z = Math.PI / 2;
+    fanCover.position.set(-0.36, 0.28, 0);
+    rearGroup.add(fanCover);
+
+    const rearCap = new THREE.Mesh(new THREE.SphereGeometry(0.21, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), darkMat.clone());
+    rearCap.rotation.z = Math.PI / 2;
+    rearCap.position.set(-0.44, 0.28, 0);
+    rearGroup.add(rearCap);
+
+    // Grade traseira
+    const grillRing = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.012, 10, 24), shaftMat);
+    grillRing.rotation.y = Math.PI / 2;
+    grillRing.position.set(-0.50, 0.28, 0);
+    rearGroup.add(grillRing);
+
+    group.add(tagPart(rearGroup, 'rear_bearing_cover'));
+
+    // Caixa de ligação superior + prensa-cabo
+    const terminalBox = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.18), accentMat);
+    terminalBox.position.set(0.03, 0.54, 0);
     group.add(terminalBox);
 
-    // Tampa traseira (ventilador)
-    const fanCover = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.22, 0.14, 24), darkMat);
-    fanCover.rotation.z = Math.PI / 2;
-    fanCover.position.set(-0.36, 0.26, 0);
-    group.add(fanCover);
+    const gland = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.07, 14), darkMat);
+    gland.rotation.x = Math.PI / 2;
+    gland.position.set(0.03, 0.54, 0.11);
+    group.add(gland);
 
-    // Eixo frontal
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.24, 18), shaftMat);
+    // Olhal de içamento
+    const eyebolt = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.01, 10, 20), shaftMat);
+    eyebolt.position.set(-0.14, 0.55, 0);
+    group.add(eyebolt);
+
+    // Plaqueta de identificação lateral
+    const nameplate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.01), plateMat);
+    nameplate.position.set(0.02, 0.30, 0.255);
+    group.add(nameplate);
+
+    // Eixo torneado + chaveta
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.24, 24), shaftMat);
     shaft.rotation.z = Math.PI / 2;
-    shaft.position.set(0.42, 0.26, 0);
+    shaft.position.set(0.49, 0.28, 0);
     group.add(shaft);
 
-    // Base de fixação
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.44), darkMat);
-    base.position.y = 0.03;
-    group.add(base);
+    const key = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.02), darkMat);
+    key.position.set(0.51, 0.332, 0);
+    group.add(key);
+
+    // Pés de fixação com parafusos
+    [-0.18, 0.18].forEach(z => {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.05, 0.10), darkMat);
+      foot.position.set(0, 0.025, z);
+      group.add(foot);
+      [-0.18, 0.18].forEach(x => {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.025, 6), shaftMat);
+        bolt.position.set(x, 0.06, z);
+        group.add(bolt);
+      });
+    });
 
     group.scale.setScalar(scale || 1);
     return group;
@@ -125,79 +203,160 @@
 
   function createShaftMesh(THREE) {
     const group = new THREE.Group();
-    const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.22, metalness: 0.92 });
-    const collarMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.8 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.15, metalness: 0.94 });
+    const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.85 });
 
-    // Corpo principal do eixo
-    const mainShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.95, 24), steelMat);
-    mainShaft.rotation.z = Math.PI / 2;
-    mainShaft.position.y = 0.16;
-    group.add(mainShaft);
+    // Perfil torneado com LatheGeometry (degraus e chanfros reais)
+    const profile = [
+      new THREE.Vector2(0.00, -0.50),
+      new THREE.Vector2(0.055, -0.50),
+      new THREE.Vector2(0.065, -0.48),
+      new THREE.Vector2(0.065, -0.32),
+      new THREE.Vector2(0.095, -0.30),
+      new THREE.Vector2(0.095, -0.05),
+      new THREE.Vector2(0.145, -0.04),
+      new THREE.Vector2(0.145, 0.04),
+      new THREE.Vector2(0.095, 0.05),
+      new THREE.Vector2(0.095, 0.30),
+      new THREE.Vector2(0.065, 0.32),
+      new THREE.Vector2(0.065, 0.48),
+      new THREE.Vector2(0.055, 0.50),
+      new THREE.Vector2(0.00, 0.50)
+    ];
 
-    // Ressaltos / colares de rolamento
-    [-0.26, 0.26].forEach(x => {
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.12, 24), collarMat);
-      collar.rotation.z = Math.PI / 2;
-      collar.position.set(x, 0.16, 0);
-      group.add(collar);
-    });
+    const latheGeo = new THREE.LatheGeometry(profile, 36);
+    const shaftBody = new THREE.Mesh(latheGeo, steelMat);
+    shaftBody.rotation.z = -Math.PI / 2;
+    shaftBody.position.y = 0.22;
+    group.add(shaftBody);
 
-    // Flange central
-    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 24), steelMat);
-    flange.rotation.z = Math.PI / 2;
-    flange.position.set(0, 0.16, 0);
-    group.add(flange);
+    // Região da chaveta e colar (peça destacável em caso de falha)
+    const keywayGroup = new THREE.Group();
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 32), darkSteelMat.clone());
+    collar.rotation.z = Math.PI / 2;
+    collar.position.set(0.16, 0.22, 0);
+    keywayGroup.add(collar);
+
+    const keySlot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.035), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.8 }));
+    keySlot.position.set(0.16, 0.325, 0);
+    keywayGroup.add(keySlot);
+
+    group.add(tagPart(keywayGroup, 'keyway_section'));
+
+    // Furos no flange central
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.09, 12), darkSteelMat);
+      pin.rotation.z = Math.PI / 2;
+      pin.position.set(0, 0.22 + Math.sin(a) * 0.118, Math.cos(a) * 0.118);
+      group.add(pin);
+    }
 
     return group;
   }
 
   function createGearMesh(THREE) {
     const group = new THREE.Group();
-    const gearMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.85 });
-    const hubMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.75 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.22, metalness: 0.90 });
+    const hubMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.82 });
 
-    // Disco principal
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 28), gearMat);
-    disc.rotation.x = Math.PI / 2;
-    disc.position.y = 0.34;
-    group.add(disc);
+    // Perfil 2D da engrenagem com dentes trapezoidais reais + furo central + furos de alívio
+    const teeth = 18;
+    const innerR = 0.30;
+    const outerR = 0.37;
+    const shape = new THREE.Shape();
 
-    // Cubo central
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 20), hubMat);
-    hub.rotation.x = Math.PI / 2;
-    hub.position.y = 0.34;
-    group.add(hub);
+    for (let i = 0; i < teeth; i++) {
+      const baseAngle = (i / teeth) * Math.PI * 2;
+      const step = (Math.PI * 2) / teeth;
 
-    // Dentes da engrenagem
-    const teethCount = 16;
-    for (let i = 0; i < teethCount; i++) {
-      const angle = (i / teethCount) * Math.PI * 2;
-      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.12), gearMat);
-      tooth.position.set(Math.cos(angle) * 0.34, 0.34 + Math.sin(angle) * 0.34, 0);
-      tooth.rotation.z = angle + Math.PI / 2;
-      group.add(tooth);
+      const a0 = baseAngle;
+      const a1 = baseAngle + step * 0.18;
+      const a2 = baseAngle + step * 0.32;
+      const a3 = baseAngle + step * 0.55;
+      const a4 = baseAngle + step * 0.70;
+
+      if (i === 0) {
+        shape.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      } else {
+        shape.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      }
+      shape.lineTo(Math.cos(a1) * innerR, Math.sin(a1) * innerR);
+      shape.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+      shape.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
+      shape.lineTo(Math.cos(a4) * innerR, Math.sin(a4) * innerR);
     }
+    shape.closePath();
+
+    // Furo central do eixo
+    const centerHole = new THREE.Path();
+    centerHole.absarc(0, 0, 0.075, 0, Math.PI * 2, true);
+    shape.holes.push(centerHole);
+
+    // 5 furos de alívio de peso
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const hole = new THREE.Path();
+      hole.absarc(Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0.045, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+    }
+
+    const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.09,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.01,
+      bevelSegments: 2
+    });
+    extrudeGeo.center();
+
+    const gearMesh = new THREE.Mesh(extrudeGeo, steelMat);
+    gearMesh.position.y = 0.38;
+    group.add(gearMesh);
+
+    // Cubo central reforçado
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.15, 28), hubMat);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.y = 0.38;
+    group.add(hub);
 
     return group;
   }
 
   function createHeavyModuleMesh(THREE) {
     const group = new THREE.Group();
-    const skidMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.5 });
-    const boxMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.65 });
-    const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5, metalness: 0.2 });
+    const skidMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.65 });
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.38, metalness: 0.72 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.42, metalness: 0.25 });
+    const boltMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.2, metalness: 0.9 });
 
-    const skid = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.08, 0.62), skidMat);
-    skid.position.y = 0.04;
-    group.add(skid);
+    // Base traseira e travessas
+    const backSkid = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.07, 0.46), skidMat);
+    backSkid.position.set(0, 0.035, -0.07);
+    group.add(backSkid);
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.46, 0.52), boxMat);
-    body.position.y = 0.31;
+    // Longarina frontal do skid (peça identificável para falha)
+    const frontRail = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.075, 0.11), skidMat.clone());
+    frontRail.position.set(0, 0.0375, 0.26);
+    group.add(tagPart(frontRail, 'base_skid_rail'));
+
+    // Corpo principal blindado
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.44, 0.52), boxMat);
+    body.position.y = 0.29;
     group.add(body);
 
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.54), stripeMat);
-    stripe.position.y = 0.46;
+    // Cantoneiras superiores e faixa de segurança
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.055, 0.54), accentMat);
+    stripe.position.y = 0.44;
     group.add(stripe);
+
+    [-0.31, 0.31].forEach(x => {
+      [-0.21, 0.21].forEach(z => {
+        const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.04, 16), boltMat);
+        lug.position.set(x, 0.53, z);
+        group.add(lug);
+      });
+    });
 
     return group;
   }
@@ -207,7 +366,7 @@
       case 'motor_w22':
         return createMotorMesh(THREE, 0x0284c7, 0x0369a1, 0.95);
       case 'motor_hgf':
-        return createMotorMesh(THREE, 0x0f766e, 0x115e59, 1.1);
+        return createMotorMesh(THREE, 0x0f766e, 0x115e59, 1.08);
       case 'shaft':
         return createShaftMesh(THREE);
       case 'gear':

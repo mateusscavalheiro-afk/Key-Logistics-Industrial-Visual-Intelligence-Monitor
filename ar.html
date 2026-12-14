@@ -326,6 +326,9 @@
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
       container.appendChild(renderer.domElement);
 
       const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -335,15 +338,91 @@
       controls.maxDistance = 4.0;
       controls.target.set(0, 0.25, 0);
 
-      // Iluminação
-      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-      dirLight.position.set(2, 4, 3);
+      // Ambiente de estúdio procedural para reflexos metálicos realistas (sem depender de arquivos externos)
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x1e293b);
+      const panel1 = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      panel1.position.set(0, 4, 0);
+      panel1.rotation.x = Math.PI / 2;
+      envScene.add(panel1);
+      const panel2 = new THREE.Mesh(new THREE.PlaneGeometry(5, 3), new THREE.MeshBasicMaterial({ color: 0xbae6fd }));
+      panel2.position.set(4, 1.5, 3);
+      panel2.lookAt(0, 0, 0);
+      envScene.add(panel2);
+      const panel3 = new THREE.Mesh(new THREE.PlaneGeometry(5, 3), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
+      panel3.position.set(-4, 1, -3);
+      panel3.lookAt(0, 0, 0);
+      envScene.add(panel3);
+      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      pmrem.dispose();
+
+      // Iluminação principal + luz de recorte (rim light)
+      scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.75));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+      dirLight.position.set(2.5, 4.5, 3);
       scene.add(dirLight);
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.7);
+      rimLight.position.set(-3, 2, -2.5);
+      scene.add(rimLight);
 
       let currentGroup = null;
       let faultMarker = null;
+      let faultyMaterials = [];
       let activeCode = null;
+
+      function applyFaultHighlight(group, product) {
+        if (!group || product.status !== 'FALHA' || !product.fault) return;
+
+        const targetPart = product.fault.partName;
+        group.traverse(child => {
+          if (!child.isMesh || !child.material) return;
+          const matchesPart = targetPart && (child.userData.partName === targetPart || child.name === targetPart);
+          if (matchesPart) {
+            // Clona o material para destacar apenas a peça com falha sem afetar o restante
+            child.material = child.material.clone();
+            child.material.emissive = new THREE.Color(0xef4444);
+            child.material.emissiveIntensity = 0.65;
+            faultyMaterials.push(child.material);
+          }
+        });
+
+        // Anel indicador discreto apontando a região da falha
+        if (product.fault.position) {
+          const markerGroup = new THREE.Group();
+          const outerRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.11, 0.135, 32),
+            new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+          );
+          const innerRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.055, 0.075, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfca5a5, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+          );
+          outerRing.rotation.x = Math.PI / 2;
+          innerRing.rotation.x = Math.PI / 2;
+          markerGroup.add(outerRing);
+          markerGroup.add(innerRing);
+          markerGroup.position.set(...product.fault.position);
+          group.add(markerGroup);
+          faultMarker = markerGroup;
+        }
+      }
+
+      function normalizeAndAddGLB(gltfScene, product) {
+        const box = new THREE.Box3().setFromObject(gltfScene);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const targetSize = 0.95;
+        const s = targetSize / maxDim;
+        gltfScene.scale.setScalar(s);
+        gltfScene.position.set(-center.x * s, -box.min.y * s, -center.z * s);
+        currentGroup = gltfScene;
+        scene.add(currentGroup);
+        applyFaultHighlight(currentGroup, product);
+      }
 
       function loadProductInAR(code) {
         const product = window.KLIVIM_PRODUCTS.getByCode(code);
@@ -355,6 +434,7 @@
           scene.remove(currentGroup);
           currentGroup = null;
           faultMarker = null;
+          faultyMaterials = [];
         }
         const sfOverlay = document.getElementById('sketchfab-overlay');
         const sfFrame = document.getElementById('sketchfab-frame');
@@ -368,32 +448,13 @@
           const loader = new THREE.GLTFLoader();
           loader.load(product.glbUrl, (gltf) => {
             if (activeCode !== product.code) return;
-            currentGroup = gltf.scene;
-            scene.add(currentGroup);
+            normalizeAndAddGLB(gltf.scene, product);
           });
         } else {
-          // Cria novo modelo 3D procedural
+          // Cria novo modelo 3D procedural detalhado
           currentGroup = window.KLIVIM_PRODUCTS.createMesh(THREE, product.modelType);
           scene.add(currentGroup);
-        }
-
-        // Se houver falha, adiciona marcador vermelho pulsante na coordenada exata
-        if (product.status === 'FALHA' && product.fault) {
-          const markerGroup = new THREE.Group();
-          const sphere = new THREE.Mesh(
-            new THREE.SphereGeometry(0.055, 16, 16),
-            new THREE.MeshBasicMaterial({ color: 0xef4444 })
-          );
-          const ring = new THREE.Mesh(
-            new THREE.RingGeometry(0.075, 0.105, 24),
-            new THREE.MeshBasicMaterial({ color: 0xfca5a5, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-          );
-          ring.rotation.x = Math.PI / 2;
-          markerGroup.add(sphere);
-          markerGroup.add(ring);
-          markerGroup.position.set(...product.fault.position);
-          currentGroup.add(markerGroup);
-          faultMarker = markerGroup;
+          applyFaultHighlight(currentGroup, product);
         }
 
         // Atualiza painel técnico
@@ -476,8 +537,12 @@
         requestAnimationFrame(animate);
         const t = clock.getElapsedTime();
         if (faultMarker) {
-          const pulse = 1 + Math.sin(t * 6) * 0.25;
+          const pulse = 1 + Math.sin(t * 5) * 0.18;
           faultMarker.scale.setScalar(pulse);
+        }
+        if (faultyMaterials.length > 0) {
+          const glow = 0.45 + (Math.sin(t * 6) * 0.5 + 0.5) * 0.65;
+          faultyMaterials.forEach(mat => { mat.emissiveIntensity = glow; });
         }
         controls.update();
         renderer.render(scene, camera);
