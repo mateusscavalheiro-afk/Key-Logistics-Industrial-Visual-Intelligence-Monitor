@@ -1,11 +1,11 @@
-# KLIVIM — Key Logistics & Industrial Visual Intelligence Monitor
+# KLIVIM — Key Logistics & Industrial Visual Intelligence Monitor 
 
-## Objetivo
+## 🎯 Objetivo
 Monitorar os acontecimentos em chão de fábrica para evitar gargalos por meio de simulação 3D da linha de inspeção e visualização de produtos industriais em **Realidade Aumentada (WebAR)** diretamente no navegador, utilizando apenas tecnologias estáticas compatíveis com **GitHub Pages** (`HTML5`, `CSS3`, `JavaScript`, `Three.js` e `jsQR`).
 
 ---
 
-## Funcionamento Passo a Passo
+## 🏭 Funcionamento Passo a Passo
 1. **Simulação da Linha Industrial (`index.html`):**
    - Exibe uma esteira transportadora em 3D com seleção de equipamento (esteira leve ou reforçada), tipo de carga, velocidade de operação, avanço temporal e simulação de falhas/gargalos.
    - Na aba **Carga**, o botão **"📷 Visualizar Produtos em AR"** direciona o usuário para o módulo WebAR.
@@ -17,7 +17,7 @@ Monitorar os acontecimentos em chão de fábrica para evitar gargalos por meio d
 
 ---
 
-## Instruções de Uso
+## 📝 Instruções de Uso
 1. Acesse o site publicado no **GitHub Pages** (HTTPS obrigatório para acesso à câmera).
 2. Na tela inicial (`index.html`), explore os controles da linha de inspeção nas abas laterais.
 3. Abra a aba **Carga** e clique em **"📷 Visualizar Produtos em AR"** para abrir `ar.html`.
@@ -33,15 +33,14 @@ Monitorar os acontecimentos em chão de fábrica para evitar gargalos por meio d
 
 =======
 ## 👥 Divisão de tarefas
+### Kevin Hammarstron
+Fornecimento dos materiais e arquivos originais: Disponibilização dos arquivos e recursos utilizados como referência e base para o desenvolvimento do projeto.
+
 ### Vinicius Rodrigues
 Adaptação e implementação do Front-end de acordo com os requisitos do projeto: Reestruturação e modernização do Front-end, incluindo redesign da interface, organização dos controles em abas, melhorias de responsividade e aprimoramento dos efeitos visuais da simulação 3D.
 
-### Lais Berndt
-Documentação do projeto e desenvolvimento do arquivo README.md: Elaboração, organização e estruturação de toda a documentação técnica do projeto.
-
-### Kevin Hammarstron
-Disponibilização e fornecimento dos materiais e arquivos originais utilizados como base para o projeto:
-
 ### Mateus Cavalheiro
 Adaptação e implementação do Back-end às necessidades do projeto:
->>>>>>> b28c70d3cedc1ecd8866e8c119ed92e1d62df454
+
+### Lais Berndt
+Documentação do projeto e desenvolvimento do arquivo README.md: Elaboração, organização e estruturação de toda a documentação técnica do projeto.
