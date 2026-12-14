@@ -1,11 +1,11 @@
-# KLIVIM — Key Logistics & Industrial Visual Intelligence Monitor
+# KLIVIM — Key Logistics & Industrial Visual Intelligence Monitor 
 
-## Objetivo
+## 🎯 Objetivo
 Monitorar os acontecimentos em chão de fábrica para evitar gargalos por meio de simulação 3D da linha de inspeção e visualização de produtos industriais em **Realidade Aumentada (WebAR)** diretamente no navegador, utilizando apenas tecnologias estáticas compatíveis com **GitHub Pages** (`HTML5`, `CSS3`, `JavaScript`, `Three.js` e `jsQR`).
 
 ---
 
-## Funcionamento Passo a Passo
+## 🏭 Funcionamento Passo a Passo
 1. **Simulação da Linha Industrial (`index.html`):**
    - Exibe uma esteira transportadora em 3D com seleção de equipamento (esteira leve ou reforçada), tipo de carga, velocidade de operação, avanço temporal e simulação de falhas/gargalos.
    - Na aba **Carga**, o botão **"📷 Visualizar Produtos em AR"** direciona o usuário para o módulo WebAR.
@@ -17,7 +17,7 @@ Monitorar os acontecimentos em chão de fábrica para evitar gargalos por meio d
 
 ---
 
-## Instruções de Uso
+## 📝 Instruções de Uso
 1. Acesse o site publicado no **GitHub Pages** (HTTPS obrigatório para acesso à câmera).
 2. Na tela inicial (`index.html`), explore os controles da linha de inspeção nas abas laterais.
 3. Abra a aba **Carga** e clique em **"📷 Visualizar Produtos em AR"** para abrir `ar.html`.
