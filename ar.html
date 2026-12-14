@@ -186,20 +186,27 @@
     }
 
     .ctrl-btn.pin-btn {
-      border-color: rgba(56, 189, 248, 0.65);
-      background: rgba(14, 165, 233, 0.2);
-      color: #e0f2fe;
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.35);
+      color: #ffffff;
     }
 
     .ctrl-btn.pin-btn.active {
       border-color: #f59e0b;
-      background: rgba(245, 158, 11, 0.24);
-      color: #fef3c7;
+      background: rgba(245, 158, 11, 0.45);
+      color: #ffffff;
     }
 
     .ctrl-btn:disabled {
-      opacity: 0.4;
+      opacity: 0.45;
       cursor: not-allowed;
+    }
+
+    .rot-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
     }
   </style>
 
@@ -327,6 +334,7 @@
       <span id="ar-status">Aponte a câmera para um Marcador (0 a 4)</span>
     </div>
     <div class="top-actions">
+      <button class="ctrl-btn pin-btn" id="btn-pin" disabled>📌 Fixar na Tela</button>
       <a class="nav-btn primary" href="markers.html" target="_blank">🎯 Marcadores</a>
       <a class="nav-btn" href="index.html">← Simulação</a>
     </div>
@@ -348,12 +356,16 @@
       <p id="fault-desc"></p>
     </div>
     <div class="ar-controls">
-      <span>Arraste em qualquer direção para girar 360° • Fixe para inspecionar longe do marcador.</span>
-      <div class="ctrl-group">
-        <button class="ctrl-btn pin-btn" id="btn-pin" disabled>📌 Fixar na Tela</button>
+      <div class="rot-grid">
+        <button class="ctrl-btn" id="btn-rot-y-left" title="Girar Esquerda (Eixo Y)">↺ Y</button>
+        <button class="ctrl-btn" id="btn-rot-y-right" title="Girar Direita (Eixo Y)">↻ Y</button>
+        <button class="ctrl-btn" id="btn-rot-x-up" title="Inclinar Cima (Eixo X)">↑ X</button>
+        <button class="ctrl-btn" id="btn-rot-x-down" title="Inclinar Baixo (Eixo X)">↓ X</button>
+        <button class="ctrl-btn" id="btn-rot-z-left" title="Tombar Esquerda (Eixo Z)">↶ Z</button>
+        <button class="ctrl-btn" id="btn-rot-z-right" title="Tombar Direita (Eixo Z)">↷ Z</button>
         <button class="ctrl-btn" id="btn-zoom-out" title="Diminuir">−</button>
         <button class="ctrl-btn" id="btn-zoom-in" title="Aumentar">+</button>
-        <button class="ctrl-btn" id="btn-reset" title="Resetar ângulo">⟲ Reset</button>
+        <button class="ctrl-btn" id="btn-reset" title="Resetar ângulo">⟲</button>
       </div>
     </div>
   </aside>
@@ -434,6 +446,7 @@
       let isPinned = false;
       let rotX = 0;
       let rotY = 0;
+      let rotZ = 0;
       let currentScale = 1;
 
       function updateHUD(product, pinnedMode) {
@@ -481,7 +494,7 @@
       function applyTransform() {
         const target = getTargetEntity();
         if (!target) return;
-        target.object3D.rotation.set(rotX, rotY, 0);
+        target.object3D.rotation.set(rotX, rotY, rotZ);
         target.object3D.scale.setScalar(currentScale);
       }
 
@@ -502,6 +515,7 @@
           pinnedStage.setAttribute('visible', 'true');
           rotX = 0.25;
           rotY = 0.4;
+          rotZ = 0;
           currentScale = 1;
           applyTransform();
 
@@ -528,6 +542,7 @@
           if (!isPinned) {
             rotX = activeWrapper.object3D.rotation.x;
             rotY = activeWrapper.object3D.rotation.y;
+            rotZ = activeWrapper.object3D.rotation.z;
             currentScale = activeWrapper.object3D.scale.x;
             updateHUD(product, false);
           }
@@ -536,14 +551,20 @@
           if (activeWrapper === marker.querySelector('.ar-model-wrapper')) {
             activeWrapper = null;
             if (!isPinned) {
-              // Mantém o botão "Fixar na Tela" disponível para o último item visto
-              statusEl.textContent = 'Marcador fora de vista (toque em "Fixar na Tela" para continuar)';
+              statusEl.textContent = 'Marcador fora de vista (toque em "Fixar na Tela" acima)';
             }
           }
         });
       });
 
-      // Botões de Zoom e Reset
+      // Botões dedicados de rotação nos 3 eixos (X, Y, Z), Zoom e Reset
+      const STEP = Math.PI / 6; // 30 graus por clique
+      document.getElementById('btn-rot-y-left').addEventListener('click', () => { rotY -= STEP; applyTransform(); });
+      document.getElementById('btn-rot-y-right').addEventListener('click', () => { rotY += STEP; applyTransform(); });
+      document.getElementById('btn-rot-x-up').addEventListener('click', () => { rotX -= STEP; applyTransform(); });
+      document.getElementById('btn-rot-x-down').addEventListener('click', () => { rotX += STEP; applyTransform(); });
+      document.getElementById('btn-rot-z-left').addEventListener('click', () => { rotZ += STEP; applyTransform(); });
+      document.getElementById('btn-rot-z-right').addEventListener('click', () => { rotZ -= STEP; applyTransform(); });
       document.getElementById('btn-zoom-in').addEventListener('click', () => {
         currentScale = Math.min(2.6, currentScale + 0.2);
         applyTransform();
@@ -555,6 +576,7 @@
       document.getElementById('btn-reset').addEventListener('click', () => {
         rotX = isPinned ? 0.25 : 0;
         rotY = isPinned ? 0.4 : 0;
+        rotZ = 0;
         currentScale = 1;
         applyTransform();
       });
