@@ -14,7 +14,9 @@
       weightKg: 30,
       status: 'OK',
       fault: null,
-      modelType: 'motor_w22'
+      modelType: 'motor_w22',
+      sketchfabId: 'ccf1040d1e1a4d77a4088ce0d76ff8e0',
+      glbUrl: null
     },
     {
       code: 'KL-102',

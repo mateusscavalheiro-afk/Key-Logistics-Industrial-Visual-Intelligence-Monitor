@@ -262,6 +262,9 @@
 <body>
   <video id="camera-feed" autoplay playsinline muted></video>
   <div id="ar-canvas-container"></div>
+  <div id="sketchfab-overlay" style="position:fixed;inset:0;z-index:2;display:none;align-items:center;justify-content:center;pointer-events:none;">
+    <iframe id="sketchfab-frame" title="Modelo 3D Sketchfab" frameborder="0" allowtransparency="true" allow="autoplay; fullscreen; xr-spatial-tracking" style="width:min(78vw,640px);height:min(62vh,460px);border:none;background:transparent;pointer-events:auto;"></iframe>
+  </div>
 
   <div class="topbar">
     <div class="brand-pill">
@@ -302,6 +305,7 @@
   <!-- Bibliotecas estáticas via CDN (compatível com GitHub Pages) -->
   <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
   <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="products-data.js"></script>
 
@@ -346,16 +350,32 @@
         if (!product || activeCode === product.code) return;
         activeCode = product.code;
 
-        // Remove modelo anterior
+        // Remove modelo anterior e oculta overlay Sketchfab
         if (currentGroup) {
           scene.remove(currentGroup);
           currentGroup = null;
           faultMarker = null;
         }
+        const sfOverlay = document.getElementById('sketchfab-overlay');
+        const sfFrame = document.getElementById('sketchfab-frame');
+        sfOverlay.style.display = 'none';
+        sfFrame.src = '';
 
-        // Cria novo modelo 3D
-        currentGroup = window.KLIVIM_PRODUCTS.createMesh(THREE, product.modelType);
-        scene.add(currentGroup);
+        if (product.sketchfabId) {
+          sfFrame.src = `https://sketchfab.com/models/${product.sketchfabId}/embed?transparent=1&autostart=1&ui_infos=0&ui_watermark=0`;
+          sfOverlay.style.display = 'flex';
+        } else if (product.glbUrl && THREE.GLTFLoader) {
+          const loader = new THREE.GLTFLoader();
+          loader.load(product.glbUrl, (gltf) => {
+            if (activeCode !== product.code) return;
+            currentGroup = gltf.scene;
+            scene.add(currentGroup);
+          });
+        } else {
+          // Cria novo modelo 3D procedural
+          currentGroup = window.KLIVIM_PRODUCTS.createMesh(THREE, product.modelType);
+          scene.add(currentGroup);
+        }
 
         // Se houver falha, adiciona marcador vermelho pulsante na coordenada exata
         if (product.status === 'FALHA' && product.fault) {
